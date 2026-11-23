@@ -2,7 +2,7 @@
 
 ## Nala cutscene swimmer candidate, 23 November 2026
 
-The [Gajah Mina baseline](cutscene-nala-swim-20261123/baseline-victory-01-667x375.webp) and [candidate](cutscene-nala-swim-20261123/victory-01-t00-667x375.webp) compare the rotated standing sprite with a separately posed swimmer. [First-dive kick samples](cutscene-nala-swim-20261123/first_dive-02-t00-667x375.webp) and [later frame](cutscene-nala-swim-20261123/first_dive-02-t01-667x375.webp), [victory glide](cutscene-nala-swim-20261123/victory-02-t01-667x375.webp), and [dock reaction](cutscene-nala-swim-20261123/victory-03-t01-667x375.webp) are original-size native Godot captures. Their hashes, project-art provenance, tests, and current release limits are in the [candidate report](../reviews/cutscene-nala-swim-2026-11-23.md). These images are local development evidence, not staging or physical-device measurements.
+The [Gajah Mina baseline](cutscene-nala-swim-20261123/baseline-victory-01-667x375.webp) and [accepted local candidate](cutscene-nala-swim-20261123/victory-01-t00-667x375.webp) compare the rotated standing sprite with a separately posed swimmer. [First-dive kick samples](cutscene-nala-swim-20261123/first_dive-02-t00-667x375.webp) and [later frame](cutscene-nala-swim-20261123/first_dive-02-t01-667x375.webp), [victory glide](cutscene-nala-swim-20261123/victory-02-t01-667x375.webp), and [dock reaction](cutscene-nala-swim-20261123/victory-03-t01-667x375.webp) are original-size native Godot captures. Their hashes, project-art provenance, tests, and current release limits are in the [review](../reviews/cutscene-nala-swim-2026-11-23.md). These images are local `main` development evidence, not staging or physical-device measurements.
 
 ## Consolidated main active on staging, 19 November 2026
 
