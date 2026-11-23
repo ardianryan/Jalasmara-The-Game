@@ -688,7 +688,8 @@ func _draw_first_dive(view: Vector2, motion: float) -> void:
 			draw_rect(Rect2(drop,Vector2(2,2)*unit),Color(.66,1.0,.95,splash*(1.0-splash*.5)))
 		draw_arc(Vector2(view.x*.49,view.y*.66),(4.0+splash*30.0)*unit,0,TAU,24,Color(.62,.98,.94,.50*splash),unit)
 	else:
-		_draw_swimmer(Vector2(view.x*.47,view.y*.52+sin(motion*1.8)*2*unit),unit,motion)
+		var swim_progress:=smoothstep(0.0,1.0,_progress(motion,2.7))
+		_draw_swimmer(Vector2(view.x*(.43+.06*swim_progress),view.y*.52+sin(motion*1.8)*2*unit),unit,motion)
 		for i in range(6):
 			var rise:=fposmod(float(i)*19.0-motion*(10.0+float(i%3)*3.0),91.0)
 			draw_arc(Vector2(view.x*.55+float(i%3)*6*unit,view.y*.58-rise*unit),(2.0+float(i%2))*unit,0,TAU,10,Color(.64,.96,.92,.42),unit)
@@ -1073,10 +1074,10 @@ func _draw_crystal(view: Vector2, motion: float) -> void:
 func _draw_victory(view: Vector2, motion: float) -> void:
 	var unit:=_unit(view)
 	if motif_beat==1:
-		var nala:=Vector2(view.x*.34,view.y*.53)
-		_draw_swimmer(nala,unit,motion,"reach")
 		var core:=Vector2(view.x*.76,view.y*.28)
 		var pull:=_progress(motion,2.5)
+		var nala:=Vector2(view.x*(.36-.025*smoothstep(0.0,1.0,pull)),view.y*.53)
+		_draw_swimmer(nala,unit,motion,"reach")
 		draw_line(nala+Vector2(38,-16)*unit,core,Color(.34,.98,.98,.89),3*unit)
 		for i in range(5):
 			var angle:=float(i)*TAU/5.0+motion*.5
@@ -1108,7 +1109,8 @@ func _draw_victory(view: Vector2, motion: float) -> void:
 			for i in range(4):
 				var brace:=origin+Vector2(cos(float(i)*TAU/4.0),sin(float(i)*TAU/4.0))*17*unit
 				draw_rect(Rect2(brace,Vector2(3,3)*unit),Color("d9c493"))
-		var nala:=Vector2(view.x*.38,view.y*.53)
+		var recoil:=smoothstep(0.0,1.0,_progress(motion-.45,1.4))
+		var nala:=Vector2(view.x*(.38-.015*recoil),view.y*.53)
 		_draw_swimmer(nala,unit,motion,"glide")
 		var trunk_tip:=_boss_sprite_point(view,Vector2(27,108))
 		var helmet:=nala+Vector2(25,-19)*unit
