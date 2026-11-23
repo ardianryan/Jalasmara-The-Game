@@ -1,8 +1,12 @@
 # Jalasmara visual evidence
 
+## Nala cutscene release on staging, 23 November 2026
+
+The [public ready hub at 844×390](staging-nala-20261123/public-ready-hub-844x390.png) and [physical forest canopy at 667×375](staging-nala-20261123/public-canopy-667x375.png) are byte-identical Chromium/SwiftShader screenshots from the staging smoke of source `7bf3f30070cb624908ab479e1483597222c4fa17`, CI PCK `7da8ab5957f63066c394f8a3b6c811e629fe159c75c05c262e09afdc760bb096`. Their SHA-256 hashes are `f358aeb786845b2edf3e3d93f9ed1b4a2208dc5c3118a7f514af71141b281794` and `8067015be6167e86cd78eed35c549159c4c7a36ba027f3f326b64964ee6e2370`. The [release review](../reviews/cutscene-nala-swim-2026-11-23.md) records CI, backup, restore, public prewarm, smoke and limits. These are original project evidence, not game assets or physical-device measurements; project-art rights remain separate from the code license.
+
 ## Nala cutscene swimmer candidate, 23 November 2026
 
-The [Gajah Mina baseline](cutscene-nala-swim-20261123/baseline-victory-01-667x375.webp) and [accepted local candidate](cutscene-nala-swim-20261123/victory-01-t00-667x375.webp) compare the rotated standing sprite with a separately posed swimmer. [First-dive kick samples](cutscene-nala-swim-20261123/first_dive-02-t00-667x375.webp) and [later frame](cutscene-nala-swim-20261123/first_dive-02-t01-667x375.webp), [victory glide](cutscene-nala-swim-20261123/victory-02-t01-667x375.webp), and [dock reaction](cutscene-nala-swim-20261123/victory-03-t01-667x375.webp) are original-size native Godot captures. Their hashes, project-art provenance, tests, and current release limits are in the [review](../reviews/cutscene-nala-swim-2026-11-23.md). These images are local `main` development evidence, not staging or physical-device measurements.
+The [Gajah Mina baseline](cutscene-nala-swim-20261123/baseline-victory-01-667x375.webp) and [accepted native candidate](cutscene-nala-swim-20261123/victory-01-t00-667x375.webp) compare the rotated standing sprite with a separately posed swimmer. [First-dive kick samples](cutscene-nala-swim-20261123/first_dive-02-t00-667x375.webp) and [later frame](cutscene-nala-swim-20261123/first_dive-02-t01-667x375.webp), [victory glide](cutscene-nala-swim-20261123/victory-02-t01-667x375.webp), and [dock reaction](cutscene-nala-swim-20261123/victory-03-t01-667x375.webp) are original-size native Godot captures. Their hashes, project-art provenance, tests, and current release limits are in the [review](../reviews/cutscene-nala-swim-2026-11-23.md). These images are native development evidence; staging and physical-device motion require separate proof.
 
 ## Consolidated main active on staging, 19 November 2026
 
