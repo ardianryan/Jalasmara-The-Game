@@ -706,12 +706,52 @@ func _draw_diver(pos: Vector2, unit: float, angle: float, thumb: bool) -> void:
 		draw_rect(Rect2(7*unit,-24*unit,3*unit,12*unit),Color("d7a783"))
 	draw_set_transform(Vector2.ZERO)
 
-func _draw_swimmer(pos: Vector2, unit: float, motion: float) -> void:
-	_draw_diver(pos,unit*1.22,PI*.5+sin(motion*1.7)*.055,false)
+func _draw_swimmer(pos: Vector2, unit: float, motion: float, action: String = "swim") -> void:
+	var appearance := str(GameState.player.get("appearance", "female_nusantara"))
+	var atlas: Texture2D = NALA_DIVING.get(appearance, NALA_DIVING["female_nusantara"])
+	var kick := 0.0 if EnvironmentState.reduced_motion else sin(motion*5.2)
+	var reach_strength := 1.0 if action == "reach" else (1.0-smoothstep(0.0,1.0,_progress(motion,.75)) if action == "glide" else 0.0)
+	var glide := action == "glide" or EnvironmentState.reduced_motion
+	var stroke := 0.0 if glide or reach_strength > 0.0 else sin(motion*4.1)
+	var scale := unit*1.22
+	draw_set_transform(pos,0.0,Vector2(scale,scale))
+	# The approved east-facing atlas supplies Nala's head, hair, and mask. The
+	# horizontal suit and separate limbs are drawn on the source-pixel grid.
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(-9,-12),Vector2(2,-17),Vector2(8,-14),Vector2(5,-3),Vector2(-10,1)
+	]),Color("263a47"))
+	draw_rect(Rect2(-8,-15,12,4),Color("5a8384"))
+	var far_foot := Vector2(-36,-2+kick*5)
+	var near_foot := Vector2(-39,11-kick*5)
+	_draw_swim_limb(Vector2(-10,-1),Vector2(-23,-6+kick*3),far_foot,Color("283545"),5.0)
+	_draw_swim_limb(Vector2(-10,7),Vector2(-24,7-kick*3),near_foot,Color("37465a"),6.0)
+	draw_line(far_foot,far_foot+Vector2(-7,-2),Color("202935"),5.0)
+	draw_line(near_foot,near_foot+Vector2(-7,2),Color("202935"),5.0)
+	var far_hand := Vector2(11+stroke*4,-19).lerp(Vector2(17,-14),reach_strength)
+	_draw_swim_limb(Vector2(4,-7),Vector2(12,-12),far_hand,Color("263847"),4.0)
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(-11,-7),Vector2(-2,-15),Vector2(12,-12),Vector2(17,-4),
+		Vector2(7,8),Vector2(-10,7)
+	]),Color("334657"))
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(-3,-12),Vector2(9,-10),Vector2(14,-3),Vector2(7,2),Vector2(-4,0)
+	]),Color("397779"))
+	draw_rect(Rect2(-7,5,8,3),Color("1f2d3a"))
+	draw_texture_rect_region(atlas,Rect2(7,-30,28,23),Rect2(40,14,48,38))
+	var resting_hand := Vector2(23,-8) if glide else Vector2(19+stroke*5,-5-stroke*4)
+	var hand := resting_hand.lerp(Vector2(31,-13),reach_strength)
+	var elbow := Vector2(12,3).lerp(Vector2(16,-3),reach_strength)
+	_draw_swim_limb(Vector2(7,1),elbow,hand,Color("40566a"),5.0)
+	draw_rect(Rect2(hand-Vector2(2,2),Vector2(5,5)),Color("d0a07d"))
+	draw_set_transform(Vector2.ZERO)
 	for i in range(4):
 		var drift:=fposmod(motion*(7.0+float(i)*2.0)+float(i)*13.0,46.0)
 		var bubble:=pos+Vector2((-35.0-drift)*unit,(-20.0-float(i%2)*5.0-drift*.25)*unit)
 		draw_arc(bubble,(1.6+float(i%2))*unit,0,TAU,8,Color(.72,1.0,.96,.40*(1.0-drift/46.0)),unit)
+
+func _draw_swim_limb(start: Vector2, joint: Vector2, finish: Vector2, color: Color, width: float) -> void:
+	draw_line(start,joint,color,width)
+	draw_line(joint,finish,color,width)
 
 func _draw_service(view: Vector2, motion: float) -> void:
 	var unit:=_unit(view)
@@ -1034,10 +1074,10 @@ func _draw_victory(view: Vector2, motion: float) -> void:
 	var unit:=_unit(view)
 	if motif_beat==1:
 		var nala:=Vector2(view.x*.34,view.y*.53)
-		_draw_swimmer(nala,unit,motion)
+		_draw_swimmer(nala,unit,motion,"reach")
 		var core:=Vector2(view.x*.76,view.y*.28)
 		var pull:=_progress(motion,2.5)
-		draw_line(nala+Vector2(8,-20)*unit,core,Color(.34,.98,.98,.89),3*unit)
+		draw_line(nala+Vector2(38,-16)*unit,core,Color(.34,.98,.98,.89),3*unit)
 		for i in range(5):
 			var angle:=float(i)*TAU/5.0+motion*.5
 			draw_line(core,core+Vector2(cos(angle),sin(angle))*(10+pull*8)*unit,Color(.65,1.0,.97,.64),2*unit)
@@ -1069,16 +1109,16 @@ func _draw_victory(view: Vector2, motion: float) -> void:
 				var brace:=origin+Vector2(cos(float(i)*TAU/4.0),sin(float(i)*TAU/4.0))*17*unit
 				draw_rect(Rect2(brace,Vector2(3,3)*unit),Color("d9c493"))
 		var nala:=Vector2(view.x*.38,view.y*.53)
-		_draw_swimmer(nala,unit,motion)
+		_draw_swimmer(nala,unit,motion,"glide")
 		var trunk_tip:=_boss_sprite_point(view,Vector2(27,108))
-		var helmet:=nala+Vector2(-14,-18)*unit
+		var helmet:=nala+Vector2(25,-19)*unit
 		if motion>1.0 and trunk_tip.distance_to(helmet)<85*unit:
 			var touch_strength:=smoothstep(0.0,1.0,_progress(motion-1.0,.5))
 			draw_line(trunk_tip,helmet,Color(.68,.98,.92,.27*touch_strength),3*unit)
 			draw_arc(helmet,5*unit,0,TAU,16,Color(.71,1.0,.95,.66*touch_strength),unit)
 		var handoff:=smoothstep(0.0,1.0,_progress(motion-1.05,1.2))
 		var tablet_origin:=_boss_sprite_point(view,Vector2(42,94))
-		var tablet:=tablet_origin.lerp(nala+Vector2(5,13)*unit,handoff)+Vector2(0,-sin(handoff*PI)*14*unit)
+		var tablet:=tablet_origin.lerp(nala+Vector2(28,-9)*unit,handoff)+Vector2(0,-sin(handoff*PI)*14*unit)
 		draw_rect(Rect2(tablet,Vector2(16,12)*unit),Color("c6a669"))
 		draw_rect(Rect2(tablet,Vector2(16,12)*unit),Color("705a3e"),false,unit)
 		draw_rect(Rect2(tablet+Vector2(5,3)*unit,Vector2(6,5)*unit),Color("5fe9eb"))
@@ -1093,7 +1133,16 @@ func _draw_victory(view: Vector2, motion: float) -> void:
 		var emerge:=smoothstep(0.0,1.0,clampf(motion/1.7,0.0,1.0))
 		var focus:=smoothstep(0.0,1.0,clampf((motion-.45)/1.0,0.0,1.0))
 		var nala_feet:=Vector2(view.x*lerpf(.52,.54,focus),view.y*(.70-.03*emerge))
-		_draw_nala_daily(nala_feet,unit*lerpf(WIDE_STAGE_SCALES["victory_nala"],2.70,focus),4)
+		var nala_scale:=unit*lerpf(WIDE_STAGE_SCALES["victory_nala"],2.70,focus)
+		_draw_nala_daily(nala_feet,nala_scale,4)
+		var greeting:=0.0 if EnvironmentState.reduced_motion else sin(PI*clampf((motion-.35)/2.3,0.0,1.0))
+		if greeting>.01:
+			var shoulder:=nala_feet+Vector2(-5,-26)*nala_scale
+			var elbow:=shoulder+Vector2(-5,-3)*nala_scale*greeting
+			var hand:=elbow+Vector2(-4,-7)*nala_scale*greeting
+			draw_line(shoulder,elbow,Color("3a6667"),3*nala_scale)
+			draw_line(elbow,hand,Color("d0a07d"),2*nala_scale)
+			draw_rect(Rect2(hand-Vector2.ONE*nala_scale,Vector2(3,3)*nala_scale),Color("d0a07d"))
 		var tablet:=nala_feet+Vector2(0,-81+15*emerge)*unit
 		draw_rect(Rect2(tablet,Vector2(12,9)*unit),Color("d8ad69"))
 		draw_rect(Rect2(tablet+Vector2(3,2)*unit,Vector2(5,4)*unit),Color("59e4df"))

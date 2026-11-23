@@ -519,6 +519,9 @@ async function setupScene(label) {
   const context = await browser.newContext({
     viewport: { width: 844, height: 390 },
     deviceScaleFactor: 1,
+    ...(process.env.PHASE1_BROWSER_RECORD_VIDEO === "1"
+      ? { recordVideo: { dir: resolve(artifactDir, "video") } }
+      : {}),
   });
   const post = await login(context, account);
   return { account, context, post, playback: null };

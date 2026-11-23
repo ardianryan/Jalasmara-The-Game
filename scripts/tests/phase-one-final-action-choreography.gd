@@ -3,6 +3,7 @@ extends SceneTree
 const OUTPUT := "res://../artifacts/godot/phase-one-final-action/"
 const SIZES := [Vector2i(667,375),Vector2i(844,390)]
 const CASES := [
+	{"id":"first_dive","beat":2,"times":[.12,.95,1.8],"backdrop":"segaran-underwater"},
 	{"id":"first_service","beat":1,"times":[.12,1.7],"backdrop":"kedai-interior"},
 	{"id":"first_service","beat":1,"times":[1.7],"backdrop":"kedai-interior","customer":"Bu Darmi","label":"first_service_darmi"},
 	{"id":"garden_crisis","beat":2,"times":[.12,.95,1.65],"backdrop":"garden-crisis"},
@@ -25,6 +26,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var capture:=OS.get_environment("CINEMATIC_CAPTURE")=="1"
 	var case_filter:=OS.get_environment("CINEMATIC_CASE_FILTER")
+	var appearance:=OS.get_environment("CINEMATIC_APPEARANCE")
 	assert(not capture or DisplayServer.get_name()!="headless","Native renderer required for action capture")
 	if capture: DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUTPUT))
 	var story=load("res://scripts/PhaseOneCutscenes.gd")
@@ -34,7 +36,7 @@ func _run() -> void:
 	var was_muted: bool=audio.muted
 	var prior_shift: Dictionary=state.shift.duplicate(true)
 	audio.muted=true
-	state.player={"appearance":"female_nusantara"}
+	state.player={"appearance":appearance if not appearance.is_empty() else "female_nusantara"}
 	environment.reduced_motion=false
 	var frame: Control=load("res://scripts/CutsceneFrame.gd").new()
 	var dialogue: Control=load("res://scripts/DialoguePresenter.gd").new()
@@ -85,9 +87,11 @@ func _run() -> void:
 					var eye: Vector2=frame.action_layer._boss_sprite_point(frame.size,Vector2(57,65))
 					assert(frame.boss_art.get_rect().grow(1).has_point(eye),"Boss eye overlay detached: %s %d" % [id,beat_index])
 				if capture and (physical.x==667 or sample_index==scene_case.times.size()-1):
+					RenderingServer.force_draw(false)
 					var picture: Image=root.get_texture().get_image()
 					assert(picture.get_width()==physical.x and picture.get_height()==physical.y,"Capture dimensions drifted")
 					var case_label: String=str(scene_case.get("label",id))
+					if not appearance.is_empty(): case_label+="-"+appearance
 					var path: String=OUTPUT+"%s-%02d-t%02d-%dx%d.png" % [case_label,beat_index,sample_index,physical.x,physical.y]
 					assert(picture.save_png(ProjectSettings.globalize_path(path))==OK,"Cannot save "+path)
 					saved+=1

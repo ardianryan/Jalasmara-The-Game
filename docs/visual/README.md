@@ -1,5 +1,9 @@
 # Jalasmara visual evidence
 
+## Nala cutscene swimmer candidate, 23 November 2026
+
+The [Gajah Mina baseline](cutscene-nala-swim-20261123/baseline-victory-01-667x375.webp) and [candidate](cutscene-nala-swim-20261123/victory-01-t00-667x375.webp) compare the rotated standing sprite with a separately posed swimmer. [First-dive kick samples](cutscene-nala-swim-20261123/first_dive-02-t00-667x375.webp) and [later frame](cutscene-nala-swim-20261123/first_dive-02-t01-667x375.webp), [victory glide](cutscene-nala-swim-20261123/victory-02-t01-667x375.webp), and [dock reaction](cutscene-nala-swim-20261123/victory-03-t01-667x375.webp) are original-size native Godot captures. Their hashes, project-art provenance, tests, and current release limits are in the [candidate report](../reviews/cutscene-nala-swim-2026-11-23.md). These images are local development evidence, not staging or physical-device measurements.
+
 ## Consolidated main active on staging, 19 November 2026
 
 The [public ready hub at 844×390](staging-main-20261119/public-ready-hub-844x390.png) and [physical forest canopy at 667×375](staging-main-20261119/public-physical-canopy-667x375.png) are byte-for-byte Chromium/SwiftShader captures from staging source `7e1e43d06be3d7a62feb4e35d89eeb86d7fa1d63`, CI PCK `536e5e276e6b0891552871321d3e28ca8391cb8792c64af449bcef13f8227c54`. Their SHA-256 hashes are `62f96ffdd8d7c94f93d4d976f1d44d590053e98badebe6f42b06362fd8125ed8` and `a47517071fedf983aeb130580678d61818d81c519c481b490536f3e3db8ca930`. The [release report](../reviews/staging-main-release-2026-11-19.md) records the 6/6 public smoke, source and image pins, backup/rollback, provenance and limits. These are original project evidence, not physical Windows/S23 measurements or game assets; the original game-art rights remain separate from the code license.
