@@ -6,7 +6,7 @@ import type { HomesteadState } from "./homestead.js";
 export type AppearanceId =
   "male_default" | "male_nusantara" | "female_default" | "female_nusantara";
 export type Role = "player" | "admin" | "owner";
-export type Subject = "Biologi" | "Lingkungan" | "Matematika" | "Kimia";
+export type Subject = "Biologi" | "Lingkungan" | "Sejarah" | "Kimia";
 export type Ability = "oxygen" | "bag" | "speed" | "net";
 export type Stage = "dive" | "night" | "boss" | "done";
 export interface Loot {

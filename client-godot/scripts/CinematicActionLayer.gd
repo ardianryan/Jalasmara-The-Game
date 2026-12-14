@@ -32,6 +32,10 @@ const SARAS_STONE_REVEAL := preload("res://resources/art/cinematics-v2/close-pos
 const RATIH_DACIN := preload("res://resources/art/cinematics-v2/close-pose/mbok-ratih-dacin.png")
 const TEDI_WRENCH := preload("res://resources/art/cinematics-v2/close-pose/kang-tedi-wrench.png")
 const KEDAI_INTERIOR := preload("res://resources/art/cinematics-v2/kedai-interior.png")
+const GRIYA_ARRIVAL_DOCK := preload("res://resources/art/cinematics-v2/griya-arrival-dock.png")
+const GARDEN_CRISIS_PLATE := preload("res://resources/art/cinematics-v2/garden-crisis.png")
+const BALAI_QUAKE_PLATE := preload("res://resources/art/cinematics-v2/balai-quake.png")
+const GRIYA_MAP_ROOM := preload("res://resources/art/cinematics-v2/griya-map-room.png")
 const PHASE_ONE_STORY := preload("res://scripts/PhaseOneCutscenes.gd")
 const RANTO_PORTRAIT := preload("res://resources/art/cinematics-v2/pak-ranto-portrait.png")
 const NALA_DIVING := {
@@ -100,9 +104,9 @@ const FOCAL_SCALES := {
 	"garden_crisis:1:darmi": 2.22,
 	"garden_crisis:2:gito": 2.48,
 	"garden_crisis:3:guard": 1.67,
-	"garden_crisis:4:lurah": 3.25,
+	"garden_crisis:4:lurah": 3.00,
 	"garden_crisis:5:kinasih": 2.48,
-	"earthquake:1:lurah": 3.20,
+	"earthquake:1:lurah": 3.00,
 	"earthquake:2:raka": 2.68,
 	"earthquake:3:kinasih": 2.48,
 	"earthquake:4:saras": 2.52,
@@ -181,6 +185,9 @@ func _draw_arrival_boat(view: Vector2, motion: float) -> void:
 		var ripple_drift:=0.0 if EnvironmentState.reduced_motion else fposmod(motion*8.0+float(i)*5.0,14.0)
 		var wake:=origin+Vector2((-55.0-float(i)*17.0-ripple_drift)*boat_unit,(10.0+float(i%2)*4.0)*boat_unit)
 		draw_rect(Rect2(wake,Vector2((12.0-float(i)*2.0)*unit,unit)),Color(.48,.94,.88,.28*(1.0-ripple_drift/16.0)))
+	# Splice the foreground wooden bollard and left rocks so the boat docks behind the pier post.
+	_draw_plate_slice(GRIYA_ARRIVAL_DOCK, Rect2(686, 326, 36, 70))
+	_draw_plate_slice(GRIYA_ARRIVAL_DOCK, Rect2(0, 380, 175, 160))
 
 func _arrival_pose(view: Vector2, motion: float, beat: int) -> Dictionary:
 	var unit:=_unit(view)
@@ -265,6 +272,8 @@ func _draw_ancient_map(view: Vector2, motion: float) -> void:
 	if not speaker.is_empty():
 		var coat:=Color("a79667") if speaker=="saras" else (Color("866c51") if speaker=="lurah" else Color("6f7891"))
 		_actor(Vector2(view.x*.80,view.y*.68),actor_unit*_focal_scale(speaker),coat,false,0.0,speaker)
+	_draw_plate_slice(GRIYA_MAP_ROOM, Rect2(0, 420, 185, 120))
+	_draw_plate_slice(GRIYA_MAP_ROOM, Rect2(835, 415, 125, 125))
 
 func _map_bagas_pose(view: Vector2, motion: float) -> Dictionary:
 	var arrival:=smoothstep(0.0,1.0,_progress(motion,.8))
@@ -295,6 +304,32 @@ func _draw_near_pier(view: Vector2) -> void:
 
 func _focal_scale(role: String, fallback: float = 1.0) -> float:
 	return float(FOCAL_SCALES.get("%s:%d:%s" % [motif_id,motif_beat,role],fallback))
+
+func _draw_plate_slice(plate_tex: Texture2D, source_rect: Rect2) -> void:
+	if plate_tex == null or get_parent() == null or not get_parent().has_method("_backdrop_rect"):
+		return
+	var plate: Rect2 = get_parent().call("_backdrop_rect")
+	var ratio := plate.size / Vector2(960.0, 540.0)
+	var dest := Rect2(plate.position + source_rect.position * ratio, source_rect.size * ratio)
+	draw_texture_rect_region(plate_tex, dest, source_rect)
+
+func _draw_discovery_card(center: Vector2, unit: float, title: String, subtitle: String, icon_tex: Texture2D, icon_rect: Rect2, accent: Color, motion: float) -> void:
+	var bob := 0.0 if EnvironmentState.reduced_motion else sin(motion * 2.4) * 1.8 * unit
+	var card := Rect2(center + Vector2(-87, -26 + bob) * unit, Vector2(174, 52) * unit)
+	draw_rect(Rect2(card.position + Vector2(2, 3) * unit, card.size), Color(0.05, 0.08, 0.11, 0.45))
+	draw_rect(card, Color("182936"))
+	draw_rect(card, Color("d8a75d"), false, maxf(1.5, 2.0 * unit))
+	draw_rect(Rect2(card.position + Vector2(3, 3) * unit, card.size - Vector2(6, 6) * unit), accent, false, maxf(1.0, unit))
+	var icon_box := Rect2(card.position + Vector2(8, 8) * unit, Vector2(36, 36) * unit)
+	draw_rect(icon_box, Color("0f1d27"))
+	draw_rect(icon_box, accent, false, maxf(1.0, unit))
+	if icon_tex != null:
+		if icon_rect.size.x > 0.0 and icon_rect.size.y > 0.0:
+			draw_texture_rect_region(icon_tex, icon_box.grow(-3 * unit), icon_rect)
+		else:
+			draw_texture_rect(icon_tex, icon_box.grow(-3 * unit), false)
+	draw_string(BODY_FONT, card.position + Vector2(50, 22) * unit, title, HORIZONTAL_ALIGNMENT_LEFT, card.size.x - 56 * unit, roundi(11 * unit), Color("f7e4b2"))
+	draw_string(BODY_FONT, card.position + Vector2(50, 39) * unit, subtitle, HORIZONTAL_ALIGNMENT_LEFT, card.size.x - 56 * unit, roundi(10 * unit), Color("a7ebe3"))
 
 func _pipe_outlet(view: Vector2, sealed: bool = false) -> Vector2:
 	var source:=LOWER_PIPE_SEAL_SOURCE if sealed else UPPER_PIPE_BREAK_SOURCE
@@ -650,6 +685,8 @@ func _draw_tea_and_net(view: Vector2, motion: float, beat: int) -> void:
 			var target_prop:=nala_feet+Vector2(-36,-78)*unit
 			var prop_position:=source_prop.lerp(target_prop,handoff)-Vector2(0,sin(handoff*PI)*10*unit)
 			draw_texture_rect(JALA_TOOL,Rect2(prop_position,Vector2(29,32)*unit),false)
+		if beat==10:
+			_draw_discovery_card(Vector2(view.x*.74,view.y*.275),unit,"JALA KOGNISI","Biota · Ilmu · Resonansi",JALA_TOOL,Rect2(),Color("4cc6c1"),motion)
 
 func _draw_first_kedai(view: Vector2, motion: float) -> void:
 	var unit:=_unit(view)
@@ -686,12 +723,7 @@ func _draw_first_kedai_wira(view: Vector2, motion: float) -> void:
 	draw_texture_rect(WIRA_TEA_OFFER,art_dest,false)
 	# Repaint the original counter fascia over his legs, sharing the plate's pan
 	# and pixel grid. The offered cup stays above the countertop.
-	if get_parent()!=null and get_parent().has_method("_backdrop_rect"):
-		var plate: Rect2=get_parent().call("_backdrop_rect")
-		var source:=Rect2(0,259,492,104)
-		var ratio:=plate.size/Vector2(960,540)
-		var counter_dest:=Rect2(plate.position+source.position*ratio,source.size*ratio)
-		draw_texture_rect_region(KEDAI_INTERIOR,counter_dest,source)
+	_draw_plate_slice(KEDAI_INTERIOR, Rect2(0, 259, 492, 104))
 	var cup:=art_dest.position+Vector2(165,83)*art_dest.size.x/192.0
 	var glint:=.48 if EnvironmentState.reduced_motion else .27+.23*absf(sin(motion*2.6))
 	draw_arc(cup,5*unit,PI*.96,TAU*1.9,12,Color(.98,.83,.49,glint),unit)
@@ -702,7 +734,7 @@ func _draw_saras(view: Vector2, motion: float) -> void:
 	var ground:=view.y*.69
 	var approach:=smoothstep(0.0,1.0,clampf(motion/.75,0.0,1.0))
 	var feet:=Vector2(view.x*lerpf(.54,.51,approach),ground)
-	var actor_unit:=unit*3.90
+	var actor_unit:=unit*2.72
 	draw_line(feet+Vector2(-13,1)*actor_unit,feet+Vector2(13,1)*actor_unit,Color(.12,.13,.13,.24),maxf(1.0,2.0*actor_unit))
 	var reveal:=motion>=.75 or EnvironmentState.reduced_motion
 	var source:=Rect2(64 if reveal else 0,0,64,64)
@@ -712,6 +744,7 @@ func _draw_saras(view: Vector2, motion: float) -> void:
 		var glint:=dest.position+Vector2(51,17)*dest.size/64.0
 		var glint_alpha:=.28 if EnvironmentState.reduced_motion else .12+.19*absf(sin(motion*2.3))
 		draw_arc(glint,5*unit,PI*.1,PI*.9,9,Color(.57,1.0,.88,glint_alpha),maxf(1.0,unit))
+		_draw_discovery_card(Vector2(view.x*.74,view.y*.275),unit,"PRASASTI SMARA","Jejak Penjaga Samudra",SARAS_STONE_REVEAL,Rect2(64,0,64,64),Color("63d7ca"),motion)
 
 func _draw_first_dive(view: Vector2, motion: float) -> void:
 	var unit:=_unit(view)
@@ -959,6 +992,8 @@ func _draw_garden(view: Vector2, motion: float) -> void:
 			_draw_corporate_guard(Vector2(view.x*(.73+float(i)*.12),view.y*.63),unit*1.67,0.0)
 		if motif_beat==5:
 			_draw_garden_kinasih_clue(view,unit,motion)
+	_draw_plate_slice(GARDEN_CRISIS_PLATE, Rect2(0, 466, 960, 74))
+	_draw_plate_slice(GARDEN_CRISIS_PLATE, Rect2(720, 420, 200, 120))
 
 func _draw_garden_kinasih_clue(view: Vector2, unit: float, motion: float) -> void:
 	# The approved garden plate already carries the deck and hydroponic racks.
@@ -966,13 +1001,14 @@ func _draw_garden_kinasih_clue(view: Vector2, unit: float, motion: float) -> voi
 	var feet:=Vector2(roundf(view.x*.355),roundf(view.y*.69))
 	var pointing:=EnvironmentState.reduced_motion or (motion>=.45 and motion<2.0)
 	var source:=Rect2(96 if pointing else 0,0,96,128)
-	var scale:=unit*3.55
+	var scale:=unit*2.68
 	var dest:=Rect2(feet-Vector2(17,43)*scale,Vector2(34,44)*scale)
 	draw_line(feet+Vector2(-14,1)*unit,feet+Vector2(14,1)*unit,Color(.14,.12,.10,.30),2*unit)
 	draw_texture_rect_region(GARDEN_KINASIH_CLUE,dest,source)
 	var jar_center:=dest.position+Vector2((82 if pointing else 76)*dest.size.x/96.0,(40 if pointing else 66)*dest.size.y/128.0)
 	var pulse:=.50 if EnvironmentState.reduced_motion else .36+.16*absf(sin(motion*3.1))
 	draw_arc(jar_center,7*unit,0,TAU,16,Color(.43,1.0,.87,pulse),unit)
+	_draw_discovery_card(Vector2(view.x*.74,view.y*.275),unit,"LAMUN WRINGIN","Koral · Lentera · Osmosis",SMARAPEDIA_OPEN,Rect2(),Color("6fd68d"),motion)
 
 func _draw_cave(view: Vector2, motion: float) -> void:
 	var unit:=_unit(view)
@@ -1047,6 +1083,8 @@ func _draw_earthquake(view: Vector2, motion: float) -> void:
 		if motif_beat==4:
 			draw_line(map_center+Vector2(-16,-2)*unit,map_center+Vector2(17,4)*unit,Color(.47,.90,.89,.67),2*unit)
 			draw_circle(map_center+Vector2(17,4)*unit,2*unit,Color("b5f8dc"))
+	_draw_plate_slice(BALAI_QUAKE_PLATE, Rect2(0, 415, 200, 125))
+	_draw_plate_slice(BALAI_QUAKE_PLATE, Rect2(790, 405, 170, 135))
 
 func _draw_boss_intro(view: Vector2, motion: float) -> void:
 	var unit:=_unit(view)

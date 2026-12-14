@@ -305,18 +305,18 @@ export async function gameRoutes(app: FastifyInstance, s: Store, g: Guards) {
           const f = subjects[i % subjects.length];
           const bossSubjects: Subject[] = [
             "Kimia",
-            "Lingkungan",
+            "Kimia",
             "Kimia",
             "Biologi",
-            "Kimia",
-            "Matematika",
+            "Lingkungan",
+            "Sejarah",
           ];
           const bossFragments = [
             "netralisasi",
-            "ekosistem",
+            "netralisasi",
             "netralisasi",
             "klorofil",
-            "netralisasi",
+            "ekosistem",
             "rasio",
           ];
           const day = p.progress.day;
@@ -411,14 +411,45 @@ export async function gameRoutes(app: FastifyInstance, s: Store, g: Guards) {
           f = c.catalog.fragments.find((x) => x.id === t!.fragmentId)!;
         if (d.mode === "dive" && d.weight + f.weight > d.capacity)
           fail("Tas penuh. Kembali ke perahu.", 409);
-        let pool = c.catalog.questions.filter(
-          (q) => q.fragmentId === f.id && !d.questionIds.includes(q.id),
-        );
-        if (!pool.length)
-          pool = c.catalog.questions.filter((q) => q.fragmentId === f.id);
-        if (!pool.length)
+        const allFragmentQuestions = c.catalog.questions
+          .filter((q) => q.fragmentId === f.id)
+          .sort((a, b) => a.id.localeCompare(b.id));
+        if (!allFragmentQuestions.length)
           return fail("Soal untuk fragmen ini tidak tersedia.", 503);
-        const q = pool[randomInt(pool.length)];
+        let q: typeof allFragmentQuestions[number] | undefined;
+        if (d.mode === "boss") {
+          const bossLessonIds = [
+            "netralisasi_11",
+            "netralisasi_12",
+            "netralisasi_13",
+            "klorofil_11",
+            "ekosistem_11",
+            "rasio_11",
+          ];
+          const targetIndex = d.targets.indexOf(t!);
+          const mappedId = bossLessonIds[targetIndex];
+          q =
+            (mappedId
+              ? allFragmentQuestions.find(
+                  (item) => item.id === mappedId && !d.questionIds.includes(item.id),
+                )
+              : undefined) ??
+            allFragmentQuestions.find((item) => !d.questionIds.includes(item.id)) ??
+            allFragmentQuestions[0];
+        } else {
+          const dayTierStart = Math.max(0, Math.min(2, p.progress.day - 1)) * 5;
+          const orderedPool = [
+            ...allFragmentQuestions.slice(dayTierStart),
+            ...allFragmentQuestions.slice(0, dayTierStart),
+          ];
+          const unused = orderedPool.filter((item) => !d.questionIds.includes(item.id));
+          const candidates = unused.length ? unused : orderedPool;
+          const offset =
+            unused.length > 0
+              ? 0
+              : (p.adventure?.discoveries?.length ?? 0) % candidates.length;
+          q = candidates[offset];
+        }
         d.questionIds.push(q.id);
         if (d.mode === "boss") {
           delete d.neutralizedTargetId;

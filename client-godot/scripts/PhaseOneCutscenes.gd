@@ -17,23 +17,23 @@ static func sequence(id: String, first_customer: String = "Pak Ranto") -> Dictio
 	match id:
 		"prologue":
 			return {"title":"Kabut di Atas Bandar Hujung","bgm":"title_theme","lines":[
-				{"shot":"0.1 · Bandar Hujung, lima bulan lalu","tone":"warm","name":"Mbah Wira","text":"Sebelum kabut datang, rakit-rakit Bandar Hujung ramai oleh perahu. Ki Lurah mengajari anak-anak membaca arah mata angin di dermaga."},
-				{"shot":"0.1 · Sektor Tuban-7","tone":"plum","name":"Mbah Wira","text":"Lima bulan lalu, pipa PT Cakrawala Sintetis membuang residu ungu ke Palung Smara. Kabut Nir-Aksara naik dan ingatan warga mulai memudar."},
-				{"shot":"0.1 · Pasar dan kebun","tone":"plum","name":"Mbah Wira","text":"Ingatan bukan benda mati, Nala. Ia mengalir seperti air pasang. Kini Pak Ranto lupa timbangan; Bu Darmi lupa cara merawat kebunnya."},
-				{"shot":"0.2 · Kapal korporasi di Dermaga Bubat","tone":"plum","name":"Inspektur Raka","emotion":"happy","text":"Mengapa lelah menghafal rumus dan menghitung takaran? Minumlah Kapsul Kognisi Instan dari PT Cakrawala Sintetis! Bebas pusing, patuh bekerja, hidup tenang!"},
-				{"shot":"0.2 · Penolakan","tone":"warm","name":"Ki Lurah Wirabhumi","emotion":"angry","text":"Bagas, Kinasih, Gito, Cempaka, Danu—berlindung di belakangku. Selama aku di sini, Bandar Hujung tidak menukar akal sehat dengan kapsul."},
-				{"shot":"0.3 · Kepulangan Nala","tone":"warm","sfx":"explosion_heavy","name":"Beno","emotion":"shock","text":"Uhuk! Hampir saja! Eh—Nala?! Kau benar-benar pulang?!"},
-				{"shot":"0.3 · Asap dari bengkel Beno","tone":"warm","name":"Nala","emotion":"shock","text":"Bang Beno? Apa yang kau rakit sampai meledak? Dan kenapa warga di pasar tadi menatapku dengan mata linglung?"},
-				{"shot":"0.3 · Ajakan ke Kedai Waras","tone":"warm","name":"Mbah Wira","text":"Masuklah dulu ke Kedai Waras, Nala. Kabut di luar sana tidak ramah bagi pikiran yang belum diseduh rempah."},
-				{"shot":"0.4 · Kedai Waras","tone":"warm","name":"Mbah Wira","text":"Kakekmu hilang saat menyelidiki pipa di Palung Smara. Ia meninggalkan SmaraPedia dan rancangan Jala Kognisi. Bawa fragmen biota pada siang hari; malamnya kuracik untuk warga."},
-				{"shot":"0.4 · Jala Kognisi","tone":"teal","name":"Beno","emotion":"happy","text":"Perkenalkan, Jala Kognisi Tipe-1! Ingatan warga diserap biota Segaran. Tahan lalu lepaskan jala untuk menjaring fragmennya; resonansi di inti akan menguji pengetahuanmu."},
-				{"shot":"0.4 · Janji Nala","tone":"warm","name":"Nala","emotion":"happy","text":"Kalau begitu, jangan biarkan Kedai Waras tutup lagi, Mbah. Tunjukkan tempat menyelamnya!"},
-				{"shot":"Panduan perjalanan","tone":"warm","name":"Petualangan dimulai","text":"WASD atau joystick untuk bergerak; E untuk berinteraksi. Tahan lalu lepas spasi untuk menjala. M membuka peta, J jurnal, I tas. Tangga selam ada di Galangan Bubat."}
+				{"shot":"0.1 · Bandar Hujung, lima bulan lalu","tone":"warm","name":"Mbah Wira","text":"Sebelum kabut datang, rumah panggung Bandar Hujung hidup mengikuti pasang surut. Ki Lurah mewariskan Sasi Laut dan membaca arus bersama anak-anak."},
+				{"shot":"0.1 · Sektor Tuban-7","tone":"plum","name":"Mbah Wira","text":"Lima bulan lalu, pipa PT Cakrawala Sintetis membuang residu asam ke Palung Smara. Anehnya, Kabut Nir-Aksara hanya menghapus ilmu alam dan sejarah warga."},
+				{"shot":"0.1 · Pasar dan kebun","tone":"plum","name":"Mbah Wira","text":"Pak Ranto lupa cara daun bernapas; Bu Darmi lupa cara merawat kebun apungnya. Seakan kabut itu sengaja memutus ingatan yang mengaitkan warga dengan laut."},
+				{"shot":"0.2 · Kapal korporasi di Dermaga Bubat","tone":"plum","name":"Inspektur Raka","emotion":"happy","text":"Mengapa repot menghafal fotosintesis, sejarah sasi, atau kadar asam? Minumlah Kapsul Kognisi Instan—bebas pusing, patuh bekerja, hidup tenang!"},
+				{"shot":"0.2 · Penolakan","tone":"warm","name":"Ki Lurah Wirabhumi","emotion":"angry","text":"Bagas, Kinasih, Gito, Cempaka, Danu—berlindung di belakangku. Selama aku di Balai Adat, Bandar Hujung takkan menukar akal sehat dengan kapsul."},
+				{"shot":"0.3 · Kepulangan Nala","tone":"warm","sfx":"explosion_heavy","name":"Beno","emotion":"shock","text":"Uhuk! Lensa penyaringnya meledak lagi! Eh—Nala?! Kau benar-benar pulang dari rantau?!"},
+				{"shot":"0.3 · Asap dari bengkel Beno","tone":"warm","name":"Nala","emotion":"shock","text":"Bang Beno? Apa yang kau rakit di bengkel? Dan kenapa warga di pasar tadi menatap kosong seolah melupakan nama tanamannya sendiri?"},
+				{"shot":"0.3 · Ajakan ke Kedai Waras","tone":"warm","name":"Mbah Wira","text":"Masuklah dulu ke Kedai Waras, Nala. Ada buku catatan kakekmu yang belum sempat terbaca, dan kabut di luar makin pekat."},
+				{"shot":"0.4 · Kedai Waras","tone":"warm","name":"Mbah Wira","text":"Sebelum hilang di Palung Smara, kakekmu meninggalkan SmaraPedia yang separuh halamannya sobek. Biologi, ekologi, kimia, dan sejarah pesisir terserap ke biota laut."},
+				{"shot":"0.4 · Jala Kognisi","tone":"teal","name":"Beno","emotion":"happy","text":"Ini Jala Kognisi Tipe-1! Biota menyimpan ilmu nyata—biologi, ekologi, prasasti sejarah, dan kimia. Tahan lalu lepaskan jala untuk menjawab resonansinya!"},
+				{"shot":"0.4 · Janji Nala","tone":"warm","name":"Nala","emotion":"happy","text":"Jadi ilmu dari desa, kebun, dan laut itu kunci membongkar jejak kakek? Ayo, tunjukkan tangga selamnya!"},
+				{"shot":"Panduan perjalanan","tone":"warm","name":"Petualangan dimulai","text":"WASD/joystick bergerak, E interaksi, tahan-lepas Spasi menjala. M peta, J jurnal, I tas. Petunjuk di desa dan laut akan diuji saat melawan penjaga palung!"}
 			]}
 		"first_dive":
 			return {"title":"Tetes Pertama di Segaran","bgm":"underwater_segaran","lines":[
 				{"shot":"1.1 · Dangkalan Segaran","tone":"teal","sfx":"wave_crash_rock","name":"Nala","emotion":"happy","text":"Masker terpasang. Beno, kau mendengarku? Aku turun sekarang."},
-				{"shot":"1.1 · Radio sonar","tone":"teal","name":"Beno","text":"Tes, tes! Sonar aman! Tahan jala hingga lingkaran terbuka, lalu lepaskan untuk menjaring Ubur-Ubur Klorofil. Kuis muncul di titik resonansi terkunci. Awasi oksigenmu."}
+				{"shot":"1.1 · Radio sonar","tone":"teal","name":"Beno","text":"Tes, tes! Sonar jernih! Tahan jala lalu lepaskan untuk menjaring biota Segaran. Kuis menguji ilmu lingkungan yang kaupelajari di desa—bukan tebakan acak!"}
 			]}
 		"first_kedai":
 			return {"title":"Malam Pertama di Kedai Waras","bgm":"kedai_waras_night","lines":[
@@ -56,7 +56,7 @@ static func sequence(id: String, first_customer: String = "Pak Ranto") -> Dictio
 		"saras_visit":
 			return {"title":"Tamu Rahasia di Kedai Waras","bgm":"village_hall","lines":[
 				{"shot":"2.2 · Setelah kebun dirawat","tone":"warm","name":"Bu Darmi","emotion":"happy","text":"Akar mulai bernapas lagi setelah salurannya dibuka. Terima kasih, Nala. Pucuk baru masih perlu waktu untuk tumbuh."},
-				{"shot":"2.2 · Pecahan prasasti","tone":"plum","name":"Saras","emotion":"thinking","text":"Raka mencabut izin penelitianku. Prasasti retak ini kutemukan di Jalatunda, 60 meter di bawah pipa utama. Ukirannya menunjukkan penjaga samudra."},
+				{"shot":"2.2 · Pecahan prasasti","tone":"plum","name":"Saras","emotion":"thinking","text":"Raka mencabut izin risetku begitu aku mendekati gua. Pecahan prasasti ini kutemukan 60 meter di bawah pipa—tertulis peringatan leluhur tentang penjaga kapur palung."},
 				{"shot":"2.2 · Arah Jalatunda","tone":"teal","name":"Nala","text":"Besok aku akan mengikuti pipa itu dan mencatat apa yang terjadi di sana."}
 			]}
 		"cave_warning":
@@ -71,7 +71,7 @@ static func sequence(id: String, first_customer: String = "Pak Ranto") -> Dictio
 				{"shot":"3.2 · Lagu Kinasih","tone":"teal","name":"Kinasih","text":"Gajah Mina bertapa di Tamansari, gadingnya batu, mahkotanya memori. Bila racun membelenggu dahi, basuhlah dengan kapur dan kasih yang murni."},
 				{"shot":"3.2 · Peta batu Balai Adat","tone":"warm","name":"Saras","emotion":"thinking","text":"Dia bukan monster jahat. Pipa melilit tubuhnya dan meracuni Inti Kristal Smara di dahinya. Jika ia mati, ekosistem dan ingatan Palung Smara ikut musnah."},
 				{"shot":"3.2 · Persiapan","tone":"warm","name":"Beno","emotion":"happy","text":"Bagas dan Mang Ujang menyiapkan lensa UV untuk helm selammu. Tingkatkan tabung oksigen dan Jala Kognisi ke level tiga di galangan sebelum turun ke Tamansari."},
-				{"shot":"3.2 · Pesan Mbah Wira","tone":"warm","name":"Mbah Wira","text":"Enam resonansi menjaga inti ingatannya. Tiga membuka lapisan racun; tiga lagi memulihkan inti. Bawa Pelontar Kapsul Basa jika sudah kau siapkan."}
+				{"shot":"3.2 · Pesan Mbah Wira","tone":"warm","name":"Mbah Wira","text":"Enam segel mengikat Gajah Mina: tiga menuntut kimia netralisasi asam pada pipa, dan tiga lagi menguji biologi, ekologi, serta sejarah Prasasti Smara. Bawa Pelontar Basa [F]!"}
 			]}
 		"boss_intro":
 			return {"title":"Gajah Mina · Penjaga yang Tercemar","bgm":"boss_gajah_mina","lines":[

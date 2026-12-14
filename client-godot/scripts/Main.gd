@@ -867,7 +867,7 @@ func _action_label(obj: Dictionary) -> String:
 			return "Jala: " + label_name
 	return label_name
 func _biota_name(subject: String) -> String:
-	return "Ubur-Ubur Klorofil" if subject=="Biologi" else "Ikan Simpul Ekosistem" if subject=="Lingkungan" else "Keong Rasio" if subject=="Matematika" else "Ikan Lentera Alkalin"
+	return "Ubur-Ubur Klorofil" if subject=="Biologi" else "Ikan Simpul Ekosistem" if subject=="Lingkungan" else "Keong Prasasti" if subject=="Sejarah" else "Ikan Lentera Alkalin"
 func _mission_counts() -> Dictionary:
 	var disc: Array = GameState.adventure.get("discoveries",[])
 	var garden := 0

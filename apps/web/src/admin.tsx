@@ -127,7 +127,7 @@ function EditFields({
               value={v}
               onChange={(e) => onChange({ ...value, [key]: e.target.value })}
             >
-              {["Biologi", "Lingkungan", "Matematika", "Kimia"].map((s) => (
+              {["Biologi", "Lingkungan", "Sejarah", "Kimia"].map((s) => (
                 <option key={s}>{s}</option>
               ))}
             </select>

@@ -166,6 +166,56 @@ export async function seed(store: Store) {
       },
     );
   }
+  if (published) {
+    const oldRasio = published.catalog.fragments.find(
+      (f) => f.id === "rasio" && (f.subject as string) === "Matematika",
+    );
+    if (oldRasio) {
+      const freshRasio = fresh.fragments.find((f) => f.id === "rasio")!;
+      const freshById = new Map(fresh.questions.map((q) => [q.id, q]));
+      const updatedQuestions = published.catalog.questions.map((q) =>
+        (q.subject as string) === "Matematika" && freshById.has(q.id)
+          ? freshById.get(q.id)!
+          : (q.subject as string) === "Matematika"
+            ? { ...q, subject: "Sejarah" as const }
+            : q,
+      );
+      const oldMathComplaints = new Map([
+        [
+          "takaran",
+          "Saya butuh menghitung perbandingan bahan untuk wadah penyaring.",
+        ],
+        [
+          "pompa",
+          "Pompa warga harus mengisi tangki tanpa menghabiskan energi.",
+        ],
+        [
+          "logistik",
+          "Kita harus menghitung bekal sebelum turun ke sumber limbah.",
+        ],
+      ]);
+      const freshRecipes = new Map(fresh.recipes.map((r) => [r.id, r]));
+      const updatedRecipes = published.catalog.recipes.map((r) => {
+        const oldComplaint = oldMathComplaints.get(r.id);
+        const replacement = freshRecipes.get(r.id);
+        if (oldComplaint && replacement && r.complaint === oldComplaint) {
+          return replacement;
+        }
+        return r;
+      });
+      await store.contents.updateOne(
+        { id: published.id, state: "published" },
+        {
+          $set: {
+            "catalog.fragments.$[frag]": freshRasio,
+            "catalog.questions": updatedQuestions,
+            "catalog.recipes": updatedRecipes,
+          },
+        },
+        { arrayFilters: [{ "frag.id": "rasio" }] },
+      );
+    }
+  }
   const current = await store.contents.findOne({
     state: "published",
     label: "Palung Smara · Fase 1",
