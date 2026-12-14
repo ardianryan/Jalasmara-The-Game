@@ -81,14 +81,16 @@ void fragment() {
 		glow = exp(-distance(uv, vec2(0.14, 0.25)) * 43.0) * 0.10;
 		tint = vec3(0.49, 0.83, 0.93);
 	}
-	float wave = sin(uv.y * 129.0 + elapsed * 1.8) * 0.0016 * water_mask;
-	float sway = sin(uv.y * 21.0 + elapsed * 0.75) * 0.0018 * soft_mask;
-	vec2 shifted = clamp(uv + vec2((wave + sway) * motion_strength, 0.0), vec2(0.0), vec2(1.0));
+	float wave = (sin(uv.y * 124.0 + elapsed * 1.9) * 0.65 + cos(uv.x * 78.0 - uv.y * 52.0 - elapsed * 1.35) * 0.35) * 0.0018 * water_mask;
+	float wave_y = sin(uv.x * 94.0 + elapsed * 1.45) * 0.0009 * water_mask;
+	float sway = sin(uv.y * 21.0 + elapsed * 0.85 + uv.x * 9.0) * 0.0018 * soft_mask;
+	vec2 shifted = clamp(uv + vec2((wave + sway) * motion_strength, wave_y * motion_strength), vec2(0.0), vec2(1.0));
 	vec3 shifted_color = texture(TEXTURE, shifted).rgb;
-	float bands = sin(uv.y * 170.0 + uv.x * 28.0 - elapsed * 2.1);
-	float caustic = smoothstep(0.72, 0.92, bands) * 0.09 * water_mask * motion_strength;
+	float bands_a = sin(uv.y * 165.0 + uv.x * 26.0 - elapsed * 2.1);
+	float bands_b = sin(uv.y * 112.0 - uv.x * 42.0 + elapsed * 1.4);
+	float caustic = smoothstep(0.68, 0.94, bands_a * 0.65 + bands_b * 0.35) * 0.115 * water_mask * motion_strength;
 	float lantern = glow * (0.74 + 0.26 * sin(elapsed * 2.3)) * motion_strength;
 	vec3 color = mix(shifted_color, mix(tint, ambient_tint, ambient_strength), caustic);
 	color += vec3(1.0, 0.65, 0.24) * lantern * lantern_strength;
-	COLOR = vec4(color, clamp(max(water_mask, soft_mask) * 0.72 + glow, 0.0, 0.8) * motion_strength);
+	COLOR = vec4(color, clamp(max(water_mask, soft_mask) * 0.74 + glow, 0.0, 0.82) * motion_strength);
 }

@@ -159,32 +159,39 @@ func _draw_arrival_boat(view: Vector2, motion: float) -> void:
 	var boat_unit:=unit*1.64
 	var pose:=_arrival_pose(view,motion,motif_beat)
 	var origin: Vector2=pose.boat_origin
-	draw_set_transform(origin,0.0,Vector2(boat_unit,boat_unit))
+	var rock:=0.0 if EnvironmentState.reduced_motion else sin(motion*2.0+0.6)*0.024
+	draw_set_transform(origin,rock,Vector2(boat_unit,boat_unit))
 	var hull:=PackedVector2Array([Vector2(-43,0),Vector2(42,0),Vector2(33,12),Vector2(20,17),Vector2(-27,17),Vector2(-39,10)])
 	draw_colored_polygon(hull,Color("41291d"))
 	draw_rect(Rect2(-38,1,74,3),Color("d39a55"))
 	draw_rect(Rect2(-31,5,55,3),Color("86512c"))
 	draw_rect(Rect2(-20,12,40,2),Color("b16b36"))
-	var stroke:=sin(motion*4.0)*5.0
-	draw_line(Vector2(10,-7),Vector2(33+stroke,12),Color("f0c184"),2.0)
-	draw_line(Vector2(33+stroke,12),Vector2(39+stroke,17),Color("90d8d4"),2.0)
+	var row_phase:=0.0 if EnvironmentState.reduced_motion else motion*3.6
+	var stroke:=sin(row_phase)*5.5
+	var dip:=cos(row_phase)*2.2
+	draw_line(Vector2(10,-7),Vector2(33+stroke,12+dip),Color("f0c184"),2.0)
+	draw_line(Vector2(33+stroke,12+dip),Vector2(39+stroke,17+dip),Color("90d8d4"),2.0)
 	draw_set_transform(Vector2.ZERO)
-	_draw_nala_daily(pose.nala_feet,unit*2.65,4)
+	var disembark_progress:=_progress(motion,2.0) if motif_beat==7 else 0.0
+	var nala_lean:=_speak_lean(motion,1,motif_beat==8) if motif_beat!=7 else sin(disembark_progress*PI)*0.06
+	_draw_nala_daily(pose.nala_feet,unit*2.65,4,nala_lean,_breathe(motion,0.4))
 	if motif_beat<=7:
-		_actor(Vector2(view.x*.32,view.y*.68),unit*2.53,Color("9b734f"),false,0.0,"beno")
+		_actor(Vector2(view.x*.32,view.y*.68),unit*2.53,Color("9b734f"),false,0.0,"beno",_speak_lean(motion,2,motif_beat==7),0.0,_breathe(motion,1.2))
 	for i in range(3):
-		var wake:=origin+Vector2((-55.0-float(i)*17.0)*boat_unit,(10.0+float(i%2)*4.0)*boat_unit)
-		draw_rect(Rect2(wake,Vector2((12.0-float(i)*2.0)*unit,unit)),Color(.48,.94,.88,.28))
+		var ripple_drift:=0.0 if EnvironmentState.reduced_motion else fposmod(motion*8.0+float(i)*5.0,14.0)
+		var wake:=origin+Vector2((-55.0-float(i)*17.0-ripple_drift)*boat_unit,(10.0+float(i%2)*4.0)*boat_unit)
+		draw_rect(Rect2(wake,Vector2((12.0-float(i)*2.0)*unit,unit)),Color(.48,.94,.88,.28*(1.0-ripple_drift/16.0)))
 
 func _arrival_pose(view: Vector2, motion: float, beat: int) -> Dictionary:
 	var unit:=_unit(view)
-	var arrival:=smoothstep(0.0,1.0,clampf(motion/2.0,0.0,1.0)) if beat==6 else 1.0
-	var disembark:=smoothstep(0.0,1.0,clampf(motion/2.0,0.0,1.0)) if beat==7 else (1.0 if beat>=8 else 0.0)
-	var origin:=Vector2(view.x*(.86-arrival*.20),view.y*.60+sin(motion*2.0)*unit)
+	var arrival:=_ease_out_cubic(_progress(motion,2.0)) if beat==6 else 1.0
+	var disembark:=_ease_in_out_cubic(_progress(motion,2.0)) if beat==7 else (1.0 if beat>=8 else 0.0)
+	var bob:=0.0 if EnvironmentState.reduced_motion else sin(motion*2.0)*unit*1.25
+	var origin:=Vector2(view.x*(.86-arrival*.20),view.y*.60+bob)
 	var boat_feet:=origin+Vector2(-3,5)*unit*1.64
 	var dock_feet:=Vector2(view.x*.46,view.y*.65)
 	var nala_feet:=boat_feet.lerp(dock_feet,disembark)
-	nala_feet.y-=sin(disembark*PI)*5.0*unit
+	nala_feet.y-=sin(disembark*PI)*6.5*unit
 	return {"boat_origin":origin,"nala_feet":nala_feet}
 
 func _draw_fractured_pipe(view: Vector2, motion: float) -> void:
@@ -300,12 +307,31 @@ func _pipe_outlet(view: Vector2, sealed: bool = false) -> Vector2:
 func _progress(motion: float, seconds: float) -> float:
 	return clampf(motion/seconds,0.0,1.0)
 
+func _ease_out_cubic(t: float) -> float:
+	var c := clampf(t, 0.0, 1.0)
+	var inv := 1.0 - c
+	return 1.0 - inv * inv * inv
+
+func _ease_in_out_cubic(t: float) -> float:
+	var c := clampf(t, 0.0, 1.0)
+	return 4.0 * c * c * c if c < 0.5 else 1.0 - pow(-2.0 * c + 2.0, 3.0) * 0.5
+
+func _breathe(motion: float, phase: float = 0.0) -> float:
+	if EnvironmentState.reduced_motion: return 0.0
+	return sin(motion * 2.15 + phase) * 0.014
+
+func _speak_lean(motion: float, index: int, speaking: bool = false) -> float:
+	if EnvironmentState.reduced_motion: return 0.0
+	var freq := 3.1 if speaking else 1.45
+	var amp := 0.032 if speaking else 0.016
+	return sin(motion * freq + float(index) * 1.37) * amp
+
 func _stage_lean(motion: float, index: int, amplitude: float = .028) -> float:
 	if EnvironmentState.reduced_motion: return 0.0
 	return sin(motion*1.6+float(index)*1.37)*amplitude
 
-func _draw_waist_sway(atlas: Texture2D, source: Rect2, dest: Rect2, feet: Vector2, lean: float, cut_y: float) -> void:
-	if absf(lean) < .001:
+func _draw_waist_sway(atlas: Texture2D, source: Rect2, dest: Rect2, feet: Vector2, lean: float, cut_y: float, breath: float = 0.0) -> void:
+	if absf(lean) < .001 and absf(breath) < .001:
 		draw_texture_rect_region(atlas,dest,source)
 		return
 	var ratio:=cut_y/source.size.y
@@ -316,17 +342,19 @@ func _draw_waist_sway(atlas: Texture2D, source: Rect2, dest: Rect2, feet: Vector
 	var overlap:=2.0/source.size.y
 	var upper_source:=Rect2(source.position,Vector2(source.size.x,cut_y+2.0))
 	var upper_dest:=Rect2(dest.position,Vector2(dest.size.x,dest.size.y*(ratio+overlap)))
-	draw_set_transform(feet+Vector2(0,waist.y-feet.y),lean)
+	draw_set_transform(feet+Vector2(0,waist.y-feet.y),lean,Vector2(1.0-breath*0.35,1.0+breath))
 	draw_texture_rect_region(atlas,Rect2(upper_dest.position-waist,upper_dest.size),upper_source)
 	draw_set_transform(Vector2.ZERO)
 
-func _actor(feet: Vector2, unit: float, coat: Color, child: bool = false, stride: float = 0.0, sprite_key: String = "", idle_lean: float = 0.0, gesture: float = 0.0) -> void:
+func _actor(feet: Vector2, unit: float, coat: Color, child: bool = false, stride: float = 0.0, sprite_key: String = "", idle_lean: float = 0.0, gesture: float = 0.0, breath: float = 0.0) -> void:
 	# The contact line stays on the deck while the near-camera figure grows.
 	draw_line(feet + Vector2(-13, 1) * unit, feet + Vector2(13, 1) * unit, Color(.12, .13, .13, .24), maxf(1.0, 2.0 * unit))
+	var active_breath := 0.0 if EnvironmentState.reduced_motion else (breath if absf(breath) > 0.0 else _breathe(elapsed, feet.x * 0.013))
 	if RESIDENT_CELLS.has(sprite_key):
 		var atlas: Texture2D=VILLAGE_PORTRAITS if sprite_key=="darmi" else VILLAGE_RESIDENTS
 		var source: Rect2=RESIDENT_CELLS[sprite_key]
-		draw_set_transform(feet,idle_lean)
+		var lean := idle_lean if absf(idle_lean) > 0.001 else _speak_lean(elapsed, int(feet.x), false)
+		draw_set_transform(feet,lean,Vector2(1.0-active_breath*0.35,1.0+active_breath))
 		var dest:=Rect2(Vector2(-20,-43)*unit,Vector2(40,44)*unit)
 		draw_texture_rect_region(atlas,dest,source)
 		draw_set_transform(Vector2.ZERO)
@@ -335,7 +363,8 @@ func _actor(feet: Vector2, unit: float, coat: Color, child: bool = false, stride
 		var frame:=0 if absf(stride)<.18 else (1 if stride>0 else 3)
 		var source:=Rect2(frame*64,0,64,64)
 		var dest:=Rect2(feet+Vector2(-18,-39)*unit,Vector2(36,40)*unit)
-		_draw_waist_sway(NPC_FACES[sprite_key],source,dest,feet,idle_lean,38.0)
+		var lean := idle_lean if absf(idle_lean) > 0.001 else _speak_lean(elapsed, int(feet.x), false)
+		_draw_waist_sway(NPC_FACES[sprite_key],source,dest,feet,lean,38.0,active_breath)
 		return
 	if CHILD_CELLS.has(sprite_key):
 		var cell:Vector2i=CHILD_CELLS[sprite_key]
@@ -345,7 +374,8 @@ func _actor(feet: Vector2, unit: float, coat: Color, child: bool = false, stride
 		if sprite_key=="gito" and gesture>.35:
 			atlas=GITO_SLING_RELEASE
 			source=Rect2(0,0,96,128)
-		_draw_waist_sway(atlas,source,dest,feet,idle_lean,82.0)
+		var lean := idle_lean if absf(idle_lean) > 0.001 else _speak_lean(elapsed, int(feet.x), false)
+		_draw_waist_sway(atlas,source,dest,feet,lean,82.0,active_breath)
 		return
 	var scale:=unit*(.72 if child else 1.0)
 	draw_set_transform(feet,0.0,Vector2(scale,scale))
@@ -364,14 +394,17 @@ func _actor(feet: Vector2, unit: float, coat: Color, child: bool = false, stride
 	draw_rect(Rect2(7-step,-18,3,9),Color("cc9f7a"))
 	draw_set_transform(Vector2.ZERO)
 
-func _draw_nala_daily(feet: Vector2, unit: float, direction: int = 2) -> void:
+func _draw_nala_daily(feet: Vector2, unit: float, direction: int = 2, idle_lean: float = 0.0, breath: float = 0.0) -> void:
 	var appearance:=str(GameState.player.get("appearance","female_nusantara"))
 	var atlas: Texture2D=NALA_DAILY.get(appearance,NALA_DAILY["female_nusantara"])
 	var source:=Rect2(direction*128+40,0,48,128)
 	# All four approved daily atlases end their visible boots at row 104 of 128.
-	var dest:=Rect2(feet+Vector2(-13,-47)*unit,Vector2(26,58)*unit)
+	var active_breath := 0.0 if EnvironmentState.reduced_motion else (breath if absf(breath) > 0.0 else _breathe(elapsed, feet.x * 0.011))
+	var lean := idle_lean if absf(idle_lean) > 0.001 else _speak_lean(elapsed, int(feet.x), false) * 0.65
 	draw_line(feet + Vector2(-8, 1) * unit, feet + Vector2(8, 1) * unit, Color(.12, .13, .13, .24), maxf(1.0, 2.0 * unit))
-	draw_texture_rect_region(atlas,dest,source)
+	draw_set_transform(feet,lean,Vector2(1.0-active_breath*0.35,1.0+active_breath))
+	draw_texture_rect_region(atlas,Rect2(Vector2(-13,-47)*unit,Vector2(26,58)*unit),source)
+	draw_set_transform(Vector2.ZERO)
 
 func _draw_corporate_guard(feet: Vector2, unit: float, recoil: float = 0.0, stride: float = 0.0) -> void:
 	var anchor:=Vector2(roundf(feet.x+recoil*4.0*unit),roundf(feet.y))
@@ -422,13 +455,16 @@ func _draw_prologue(view: Vector2, motion: float) -> void:
 		5:
 			var ground:=view.y*.66
 			_draw_near_pier(view)
-			_actor(Vector2(view.x*.56,ground),unit*_focal_scale("lurah"),Color("7e623d"),false,0.0,"lurah")
+			_actor(Vector2(view.x*.56,ground),unit*_focal_scale("lurah"),Color("7e623d"),false,0.0,"lurah",_speak_lean(motion,0,true),0.0,_breathe(motion,0.0))
 			for i in range(5):
 				var child_key: String=["bagas","kinasih","gito","cempaka","danu"][i]
-				_actor(Vector2(view.x*REFUSAL_CHILD_X[i],ground-4*unit+float(i%2)*3*unit),unit*float(REFUSAL_CHILD_SCALES[i]),Color("5c8580").lerp(Color("c4824a"),float(i%3)/2.0),true,0.0,child_key,_stage_lean(motion,i,.038))
+				_actor(Vector2(view.x*REFUSAL_CHILD_X[i],ground-4*unit+float(i%2)*3*unit),unit*float(REFUSAL_CHILD_SCALES[i]),Color("5c8580").lerp(Color("c4824a"),float(i%3)/2.0),true,0.0,child_key,_stage_lean(motion,i,.038),0.0,_breathe(motion,float(i)*0.7))
+			var staff_sway:=_speak_lean(motion,0,true)*0.6
 			var staff:=Vector2(view.x*.63,ground)
-			draw_line(staff+Vector2(0,-87)*unit,staff+Vector2(0,2)*unit,Color("4d3527"),3*unit)
-			draw_rect(Rect2(staff+Vector2(-3,-91)*unit,Vector2(7,5)*unit),Color("d6b577"))
+			draw_set_transform(staff,staff_sway)
+			draw_line(Vector2(0,-87)*unit,Vector2(0,2)*unit,Color("4d3527"),3*unit)
+			draw_rect(Rect2(Vector2(-3,-91)*unit,Vector2(7,5)*unit),Color("d6b577"))
+			draw_set_transform(Vector2.ZERO)
 		6,7,8:
 			_draw_arrival_boat(view,motion)
 			if motif_beat==6:
@@ -437,7 +473,7 @@ func _draw_prologue(view: Vector2, motion: float) -> void:
 					var p:=Vector2(view.x*.23+sin(float(i)*2.0+motion)*7*unit,view.y*.41-lift*unit)
 					draw_circle(p,(3.0+float(i%3))*unit,Color(.25,.80,.96,.31*(1.0-lift/61.0)))
 			if motif_beat==8:
-				_actor(Vector2(view.x*.36,view.y*.68),unit*2.50,Color("876943"),false,0.0,"wira")
+				_actor(Vector2(view.x*.36,view.y*.68),unit*2.50,Color("876943"),false,0.0,"wira",_speak_lean(motion,1,true),0.0,_breathe(motion,0.9))
 		9,10,11:
 			_draw_tea_and_net(view,motion,motif_beat)
 
@@ -447,7 +483,7 @@ func _draw_harbor_lesson(view: Vector2, motion: float) -> void:
 	var compass:=Vector2(view.x*.49,view.y*.475)
 	# Hold the wide harbor long enough to establish the village, then favor
 	# the teacher while keeping his feet on the painted pier.
-	var approach:=smoothstep(0.0,1.0,clampf((motion-.55)/.95,0.0,1.0))
+	var approach:=_ease_in_out_cubic(clampf((motion-.55)/.95,0.0,1.0))
 	draw_rect(Rect2(compass-Vector2(8,6)*unit,Vector2(17,13)*unit),Color("5b3b25"))
 	draw_rect(Rect2(compass-Vector2(6,4)*unit,Vector2(13,9)*unit),Color("ddbd77"))
 	var needle_tilt:=0.0 if EnvironmentState.reduced_motion else sin(motion*1.8)*2.0*unit
@@ -461,12 +497,13 @@ func _draw_harbor_lesson(view: Vector2, motion: float) -> void:
 		var near_x: float=[.045,.125,.205][i]
 		var feet:=Vector2(view.x*lerpf(HARBOR_CHILD_X[i],near_x,approach),pier_y+(float(i%2)*2.0+float(i%3)*3.0*approach)*unit)
 		if not EnvironmentState.reduced_motion: feet.y+=sin(motion*1.5+float(i)*.9)*unit
-		_actor(feet,unit*lerpf(WIDE_STAGE_SCALES["harbor_child"],1.72,approach),Color("6a8c75"),true,0.0,child_key)
+		_actor(feet,unit*lerpf(WIDE_STAGE_SCALES["harbor_child"],1.72,approach),Color("6a8c75"),true,0.0,child_key,_speak_lean(motion,i,false),0.0,_breathe(motion,float(i)*0.8))
 	var lurah_feet:=Vector2(view.x*HARBOR_LURAH_X,pier_y)
 	var close_size:=lerpf(98.0,124.0,approach)*unit
 	var close_rect:=Rect2(Vector2(-close_size*.51,-close_size*.99),Vector2(close_size,close_size))
 	draw_line(lurah_feet+Vector2(-16,1)*unit,lurah_feet+Vector2(18,1)*unit,Color(.15,.12,.11,.24),maxf(1.0,2.0*unit))
-	draw_set_transform(lurah_feet,_stage_lean(motion,0,.012)*approach)
+	var lurah_breath:=_breathe(motion,0.2)
+	draw_set_transform(lurah_feet,_stage_lean(motion,0,.016)*maxf(0.35,approach),Vector2(1.0-lurah_breath*0.35,1.0+lurah_breath))
 	var teaching_pose: Texture2D = LURAH_TEACHING_POINT if not EnvironmentState.reduced_motion and motion>=1.35 and motion<3.15 else LURAH_TEACHING_CLOSE
 	draw_texture_rect(teaching_pose,close_rect,false)
 	draw_set_transform(Vector2.ZERO)
@@ -597,17 +634,21 @@ func _draw_tea_and_net(view: Vector2, motion: float, beat: int) -> void:
 		var book_on_counter:=Rect2(Vector2(view.x*.32,desk_y-46*unit),Vector2(72,48)*unit)
 		draw_rect(Rect2(book_on_counter.position+Vector2(8,43)*unit,Vector2(58,4)*unit),Color(.15,.08,.05,.42))
 		draw_texture_rect(SMARAPEDIA_OPEN,book_on_counter,false)
-		_actor(wira_feet,unit*2.55,Color("876943"),false,0.0,"wira")
-		var handoff:=smoothstep(0.0,1.0,_progress(motion-.50,1.0)) if beat==10 else (1.0 if beat==11 else 0.0)
+		_actor(wira_feet,unit*2.55,Color("876943"),false,0.0,"wira",_speak_lean(motion,0,beat==9),0.0,_breathe(motion,0.3))
+		var handoff:=_ease_in_out_cubic(_progress(motion-.50,1.0)) if beat==10 else (1.0 if beat==11 else 0.0)
 		var beno_sprite: Texture2D=BENO_JALA_OFFER if handoff<.01 else BENO_EMPTY_OFFER
-		var beno_dest:=Rect2(beno_feet+Vector2(-18,-39)*unit*2.55,Vector2(36,40)*unit*2.55)
+		var beno_dest:=Rect2(Vector2(-18,-39)*unit*2.55,Vector2(36,40)*unit*2.55)
+		var beno_breath:=_breathe(motion,1.1)
+		var beno_lean:=_speak_lean(motion,1,beat>=10)+(sin(handoff*PI)*0.045 if beat==10 else 0.0)
 		draw_line(beno_feet+Vector2(-13,1)*unit*2.55,beno_feet+Vector2(13,1)*unit*2.55,Color(.12,.13,.13,.24),2*unit)
+		draw_set_transform(beno_feet,beno_lean,Vector2(1.0-beno_breath*0.35,1.0+beno_breath))
 		draw_texture_rect(beno_sprite,beno_dest,false)
-		_draw_nala_daily(nala_feet,unit*2.55,2)
+		draw_set_transform(Vector2.ZERO)
+		_draw_nala_daily(nala_feet,unit*2.55,2,_speak_lean(motion,2,beat==11),_breathe(motion,1.8))
 		if handoff>.0:
-			var source_prop:=beno_dest.position+Vector2(36.0/64.0,6.0/64.0)*beno_dest.size
+			var source_prop:=beno_feet+Vector2(-18,-39)*unit*2.55+Vector2(36.0/64.0,6.0/64.0)*beno_dest.size
 			var target_prop:=nala_feet+Vector2(-36,-78)*unit
-			var prop_position:=source_prop.lerp(target_prop,handoff)-Vector2(0,sin(handoff*PI)*8*unit)
+			var prop_position:=source_prop.lerp(target_prop,handoff)-Vector2(0,sin(handoff*PI)*10*unit)
 			draw_texture_rect(JALA_TOOL,Rect2(prop_position,Vector2(29,32)*unit),false)
 
 func _draw_first_kedai(view: Vector2, motion: float) -> void:
@@ -621,23 +662,27 @@ func _draw_first_kedai(view: Vector2, motion: float) -> void:
 	_draw_first_kedai_wira(view,motion)
 	var customer:=_tasting_subject()
 	if customer=="Bu Darmi":
-		_actor(Vector2(view.x*.77,view.y*.68),unit*2.22,Color("a1846a"),false,0.0,"darmi")
+		_actor(Vector2(view.x*.77,view.y*.68),unit*2.22,Color("a1846a"),false,0.0,"darmi",_speak_lean(motion,3,false),0.0,_breathe(motion,0.7))
 	elif customer=="Pak Ranto":
 		var feet:=Vector2(view.x*.77,view.y*.68)
-		var portrait:=Rect2(feet+Vector2(-46,-100)*unit,Vector2(92,98)*unit)
+		var ranto_sway:=_speak_lean(motion,3,false)*0.55
+		var portrait:=Rect2(Vector2(-46,-100)*unit,Vector2(92,98)*unit)
 		var frame:=portrait.grow(5*unit)
+		draw_set_transform(feet,ranto_sway)
 		draw_rect(frame,Color("302017"))
 		draw_rect(frame,Color("d6a35f"),false,2*unit)
 		draw_rect(Rect2(frame.position+Vector2(4,4)*unit,frame.size-Vector2(8,8)*unit),Color("59402c"))
 		draw_texture_rect(RANTO_PORTRAIT,portrait,false)
 		for corner in [frame.position,frame.position+Vector2(frame.size.x-7*unit,0),frame.end-Vector2(7,7)*unit,frame.position+Vector2(0,frame.size.y-7*unit)]:
 			draw_rect(Rect2(corner,Vector2(7,7)*unit),Color("e8be77"))
+		draw_set_transform(Vector2.ZERO)
 
 func _draw_first_kedai_wira(view: Vector2, motion: float) -> void:
 	var unit:=_unit(view)
-	var offer:=1.0 if EnvironmentState.reduced_motion else smoothstep(0.0,1.0,_progress(motion-.18,1.20))
+	var offer:=1.0 if EnvironmentState.reduced_motion else _ease_out_cubic(_progress(motion-.18,1.20))
 	var art_side:=225*unit
-	var art_dest:=Rect2(Vector2(view.x*.17+offer*9*unit,view.y*.215-offer*4*unit),Vector2(art_side,art_side))
+	var breath:=_breathe(motion,0.5)*16.0*unit
+	var art_dest:=Rect2(Vector2(view.x*.17+offer*9*unit,view.y*.215-offer*4*unit-breath),Vector2(art_side,art_side))
 	draw_texture_rect(WIRA_TEA_OFFER,art_dest,false)
 	# Repaint the original counter fascia over his legs, sharing the plate's pan
 	# and pixel grid. The offered cup stays above the countertop.
@@ -672,9 +717,9 @@ func _draw_first_dive(view: Vector2, motion: float) -> void:
 	var unit:=_unit(view)
 	if motif_beat==1:
 		var phase:=_progress(motion,3.6)
-		var launch:=smoothstep(0.0,1.0,clampf((phase-.16)/.19,0.0,1.0))
-		var turn:=clampf((phase-.20)/.51,0.0,1.0)
-		var travel:=Vector2(view.x*(.34+phase*.16),view.y*(.41+phase*.28)-sin(phase*PI)*24*unit)
+		var launch:=_ease_out_cubic(clampf((phase-.16)/.19,0.0,1.0))
+		var turn:=_ease_in_out_cubic(clampf((phase-.20)/.51,0.0,1.0))
+		var travel:=Vector2(view.x*(.34+phase*.16),view.y*(.41+phase*.28)-sin(phase*PI)*26*unit)
 		var pos:=Vector2(view.x*.34,view.y*.60).lerp(travel,launch)
 		var diver_scale:=lerpf(2.12,1.45,launch)
 		if phase<.95:
@@ -686,10 +731,13 @@ func _draw_first_dive(view: Vector2, motion: float) -> void:
 			var angle:=PI+float(i)*PI/6.0
 			var drop:=Vector2(view.x*.49,view.y*.66)+Vector2(cos(angle),sin(angle))*(8.0+splash*24.0)*unit
 			draw_rect(Rect2(drop,Vector2(2,2)*unit),Color(.66,1.0,.95,splash*(1.0-splash*.5)))
-		draw_arc(Vector2(view.x*.49,view.y*.66),(4.0+splash*30.0)*unit,0,TAU,24,Color(.62,.98,.94,.50*splash),unit)
+		draw_arc(Vector2(view.x*.49,view.y*.66),(4.0+splash*30.0)*unit,0,TAU,24,Color(.62,.98,.94,.52*(1.0-splash*0.45)),unit)
+		if splash>0.25:
+			var ring2:=(splash-0.25)/0.75
+			draw_arc(Vector2(view.x*.49,view.y*.66),(2.0+ring2*18.0)*unit,0,TAU,20,Color(.75,1.0,.96,.38*(1.0-ring2)),unit)
 	else:
-		var swim_progress:=smoothstep(0.0,1.0,_progress(motion,2.7))
-		_draw_swimmer(Vector2(view.x*(.43+.06*swim_progress),view.y*.52+sin(motion*1.8)*2*unit),unit,motion)
+		var swim_progress:=_ease_in_out_cubic(_progress(motion,2.7))
+		_draw_swimmer(Vector2(view.x*(.43+.06*swim_progress),view.y*.52+sin(motion*1.8)*2.4*unit),unit,motion)
 		for i in range(6):
 			var rise:=fposmod(float(i)*19.0-motion*(10.0+float(i%3)*3.0),91.0)
 			draw_arc(Vector2(view.x*.55+float(i%3)*6*unit,view.y*.58-rise*unit),(2.0+float(i%2))*unit,0,TAU,10,Color(.64,.96,.92,.42),unit)
@@ -710,12 +758,13 @@ func _draw_diver(pos: Vector2, unit: float, angle: float, thumb: bool) -> void:
 func _draw_swimmer(pos: Vector2, unit: float, motion: float, action: String = "swim") -> void:
 	var appearance := str(GameState.player.get("appearance", "female_nusantara"))
 	var atlas: Texture2D = NALA_DIVING.get(appearance, NALA_DIVING["female_nusantara"])
-	var kick := 0.0 if EnvironmentState.reduced_motion else sin(motion*5.2)
-	var reach_strength := 1.0 if action == "reach" else (1.0-smoothstep(0.0,1.0,_progress(motion,.75)) if action == "glide" else 0.0)
+	var kick := 0.0 if EnvironmentState.reduced_motion else sin(motion*5.4) + sin(motion*10.8)*0.18
+	var reach_strength := 1.0 if action == "reach" else (1.0-_ease_in_out_cubic(_progress(motion,.75)) if action == "glide" else 0.0)
 	var glide := action == "glide" or EnvironmentState.reduced_motion
-	var stroke := 0.0 if glide or reach_strength > 0.0 else sin(motion*4.1)
+	var stroke := 0.0 if glide or reach_strength > 0.0 else sin(motion*4.2)
+	var pitch := 0.0 if EnvironmentState.reduced_motion else sin(motion*2.4)*0.032
 	var scale := unit*1.22
-	draw_set_transform(pos,0.0,Vector2(scale,scale))
+	draw_set_transform(pos,pitch,Vector2(scale,scale))
 	# The approved east-facing atlas supplies Nala's head, hair, and mask. The
 	# horizontal suit and separate limbs are drawn on the source-pixel grid.
 	draw_colored_polygon(PackedVector2Array([
@@ -759,13 +808,16 @@ func _draw_service(view: Vector2, motion: float) -> void:
 	if motif_beat==1:
 		_draw_customer_tasting(view,motion)
 	else:
-		var retreat:=_progress(motion,2.0)
+		var retreat:=_ease_in_out_cubic(_progress(motion,2.0))
 		var window_x:=view.x*(.79+retreat*.105)
 		var window_feet:=view.y*.475
+		var raka_lean:=_speak_lean(motion,0,false)*0.8
+		draw_set_transform(Vector2(window_x,window_feet),raka_lean)
 		draw_texture_rect_region(
 			NPC_FACES["raka"],
-			Rect2(Vector2(window_x-12*unit,window_feet-27*unit),Vector2(24,27)*unit),
+			Rect2(Vector2(-12*unit,-27*unit),Vector2(24,27)*unit),
 			Rect2(0,0,64,64),Color(.59,.67,.74,.92))
+		draw_set_transform(Vector2.ZERO)
 		# The lower rail cuts across his feet, keeping him outside the open window.
 		draw_line(Vector2(view.x*.705,view.y*.49),Vector2(view.x*.965,view.y*.49),Color("64452f"),3*unit)
 		for i in range(7):
@@ -781,11 +833,15 @@ func _draw_customer_tasting(view: Vector2, motion: float) -> void:
 	draw_rect(frame,Color("30221d").lerp(Color("436340"),clarity*.65))
 	draw_rect(frame,Color("d4a359"),false,3*unit)
 	draw_rect(Rect2(frame.position+Vector2(5,5)*unit,frame.size-Vector2(10,10)*unit),Color("9b764b"),false,unit)
-	var face:=Rect2(center+Vector2(-50,-49)*unit,Vector2(101,100)*unit)
+	var face:=Rect2(Vector2(-50,-49)*unit,Vector2(101,100)*unit)
+	var face_lean:=_speak_lean(motion,1,true)*0.55
+	var face_breath:=_breathe(motion,0.3)
+	draw_set_transform(center,face_lean,Vector2(1.0-face_breath*0.35,1.0+face_breath))
 	match _tasting_subject():
 		"Pak Ranto": draw_texture_rect(RANTO_PORTRAIT,face,false)
 		"Bu Darmi": draw_texture_rect_region(VILLAGE_PORTRAITS,face,Rect2(145,650,340,380))
-		_: _draw_tasting_leaf(center,unit)
+		_: _draw_tasting_leaf(Vector2.ZERO,unit)
+	draw_set_transform(Vector2.ZERO)
 	var bloom:=center+Vector2(0,-15)*unit
 	for i in range(10):
 		var angle:=float(i)*TAU/10.0
@@ -842,7 +898,7 @@ func _draw_garden(view: Vector2, motion: float) -> void:
 			var guard_pose:=_garden_guard_pose(view,motion,i) if motif_beat==2 else {"feet":Vector2(view.x*(.67+float(i)*.12),view.y*.63),"stride":0.0}
 			_draw_corporate_guard(guard_pose.feet,unit*guard_scale,recoil,guard_pose.stride)
 		if motif_beat==1:
-			_actor(Vector2(view.x*.47,view.y*.67),unit*_focal_scale("darmi"),Color("a1846a"),false,0.0,"darmi")
+			_actor(Vector2(view.x*.47,view.y*.67),unit*_focal_scale("darmi"),Color("a1846a"),false,0.0,"darmi",_speak_lean(motion,0,true),0.0,_breathe(motion,0.4))
 		if motif_beat!=2:
 			_draw_seal_letter(Vector2(view.x*.735,view.y*.405),unit*.85)
 		if motif_beat==2:
@@ -888,7 +944,7 @@ func _draw_garden(view: Vector2, motion: float) -> void:
 		if motif_beat==4:
 			var lurah_pose:=_garden_lurah_pose(view,motion)
 			var lurah_feet: Vector2=lurah_pose.feet
-			_actor(lurah_feet,unit*_focal_scale("lurah",1.15),Color("7e623d"),false,lurah_pose.stride,"lurah")
+			_actor(lurah_feet,unit*_focal_scale("lurah",1.15),Color("7e623d"),false,lurah_pose.stride,"lurah",_speak_lean(motion,0,lurah_pose.stride==0.0),0.0,_breathe(motion,0.2))
 			var staff:=lurah_feet+Vector2(36,0)*unit
 			var plant:=smoothstep(0.0,1.0,_progress(motion-.58,.35))
 			draw_line(staff+Vector2(0,-91-9*(1.0-plant))*unit,staff+Vector2(0,2-9*(1.0-plant))*unit,Color("4a3325"),3*unit)
@@ -968,12 +1024,12 @@ func _draw_earthquake(view: Vector2, motion: float) -> void:
 			var council_key: String=["lurah","wira","beno","saras","raka"][i]
 			var pose:=_balai_council_pose(view,motion,i)
 			var actor_scale:=_focal_scale("lurah") if i==0 else 2.25
-			_actor(pose.feet,unit*actor_scale,Color("72583e").lerp(Color("a1846a"),float(i%3)/2.0),false,pose.stride,council_key)
+			_actor(pose.feet,unit*actor_scale,Color("72583e").lerp(Color("a1846a"),float(i%3)/2.0),false,pose.stride,council_key,_speak_lean(motion,i,i==0),0.0,_breathe(motion,float(i)*0.6))
 	elif motif_beat==2:
-		_actor(Vector2(view.x*.29,view.y*.64),unit*BALAI_BACKGROUND_LURAH_SCALE,Color("72583e"),false,0.0,"lurah")
-		_actor(Vector2(view.x*.82,view.y*.66),unit*_focal_scale("raka"),Color("e6e1d6"),false,0.0,"raka")
+		_actor(Vector2(view.x*.29,view.y*.64),unit*BALAI_BACKGROUND_LURAH_SCALE,Color("72583e"),false,0.0,"lurah",_speak_lean(motion,0,false),0.0,_breathe(motion,0.2))
+		_actor(Vector2(view.x*.82,view.y*.66),unit*_focal_scale("raka"),Color("e6e1d6"),false,0.0,"raka",_speak_lean(motion,1,true),0.0,_breathe(motion,0.9))
 	elif motif_beat==3:
-		_actor(Vector2(view.x*.42,view.y*.64),unit*_focal_scale("kinasih"),Color("6c8e88"),true,0.0,"kinasih")
+		_actor(Vector2(view.x*.42,view.y*.64),unit*_focal_scale("kinasih"),Color("6c8e88"),true,0.0,"kinasih",_speak_lean(motion,0,true),0.0,_breathe(motion,0.5))
 		for i in range(4):
 			var p:=Vector2(view.x*(.53+float(i)*.045),view.y*(.36-float(i%2)*.06)+sin(motion*1.6+float(i))*3*unit)
 			draw_circle(p,3*unit,Color(.45,.95,.94,.55))
@@ -1348,19 +1404,19 @@ func _draw_feast(view: Vector2, motion: float) -> void:
 			var hop:=0.0 if motif_beat!=3 or EnvironmentState.reduced_motion else absf(sin(motion*3.0+float(i)*.8))*2*unit
 			var floor_y := .655 if i%2==0 else .68
 			_actor(Vector2(view.x*FEAST_SUPPORT_X[i],view.y*floor_y-hop),unit*FEAST_BACKGROUND_SCALE,Color("7c714b"),false,0.0,villager_key,_stage_lean(motion,i,.026))
-	var lurah_steps:=smoothstep(0.0,1.0,_progress(motion,.85)) if motif_beat==2 else 0.0
+	var lurah_steps:=_ease_in_out_cubic(_progress(motion,.85)) if motif_beat==2 else 0.0
 	var lurah_x:=lerpf(.66,.60,lurah_steps)
 	var lurah_y:=lerpf(.655,.69,lurah_steps)
 	var lurah_scale:=lerpf(FEAST_LURAH_START_SCALE,2.52,lurah_steps)
 	if motif_beat==3:
-		lurah_x=lerpf(.60,.51,smoothstep(0.0,1.0,_progress(motion,1.5)))
+		lurah_x=lerpf(.60,.51,_ease_in_out_cubic(_progress(motion,1.5)))
 		lurah_y=.69
 		lurah_scale=2.52
-	_actor(Vector2(view.x*lurah_x,view.y*lurah_y),unit*lurah_scale,Color("866c51"),false,0.0,"lurah")
+	_actor(Vector2(view.x*lurah_x,view.y*lurah_y),unit*lurah_scale,Color("866c51"),false,0.0,"lurah",_speak_lean(motion,0,motif_beat==3),0.0,_breathe(motion,0.3))
 	if motif_beat<=2:
-		var arrive:=smoothstep(0.0,1.0,_progress(motion,1.3)) if motif_beat==1 else 1.0
+		var arrive:=_ease_out_cubic(_progress(motion,1.3)) if motif_beat==1 else 1.0
 		var raka_x:=lerpf(.96,.79,arrive)
-		_actor(Vector2(view.x*raka_x,view.y*.69),unit*2.66,Color("e0e3d9"),false,0.0,"raka")
+		_actor(Vector2(view.x*raka_x,view.y*.69),unit*2.66,Color("e0e3d9"),false,0.0,"raka",_speak_lean(motion,1,motif_beat==1),0.0,_breathe(motion,1.1))
 		for i in range(2):
 			_draw_corporate_guard(Vector2(view.x*(raka_x+.08+float(i)*.065),view.y*.62),unit*1.65)
 		var letter_at:=Vector2(view.x*(raka_x-.055),view.y*.69-39*unit)
@@ -1368,12 +1424,12 @@ func _draw_feast(view: Vector2, motion: float) -> void:
 			letter_at=Vector2(view.x*.75,view.y*(.52+.15*stand_t))
 		_draw_seal_letter(letter_at,unit*.85,motif_beat==2)
 	if motif_beat==3:
-		var retreat:=smoothstep(0.0,1.0,_progress(motion,2.5))
-		_actor(Vector2(view.x*(.79+.30*retreat),view.y*.69),unit*2.66,Color("e0e3d9"),false,0.0,"raka")
+		var retreat:=_ease_in_out_cubic(_progress(motion,2.5))
+		_actor(Vector2(view.x*(.79+.30*retreat),view.y*.69),unit*2.66,Color("e0e3d9"),false,0.0,"raka",0.0,0.0,_breathe(motion,1.1))
 		for i in range(2):
 			_draw_corporate_guard(Vector2(view.x*(.87+.30*retreat+float(i)*.065),view.y*.62),unit*1.65)
-		var gito_enter:=smoothstep(0.0,1.0,_progress(motion,1.3))
-		_actor(Vector2(view.x*lerpf(.43,.69,gito_enter),view.y*lerpf(.63,.68,gito_enter)),unit*lerpf(1.70,2.46,gito_enter),Color("af7945"),true,0.0,"gito")
+		var gito_enter:=_ease_out_cubic(_progress(motion,1.3))
+		_actor(Vector2(view.x*lerpf(.43,.69,gito_enter),view.y*lerpf(.63,.68,gito_enter)),unit*lerpf(1.70,2.46,gito_enter),Color("af7945"),true,sin(motion*10.0)*.4 if gito_enter<1.0 else 0.0,"gito",_speak_lean(motion,4,gito_enter>=1.0),0.0,_breathe(motion,1.6))
 		var boat:=Vector2(view.x*(.79+retreat*.22),view.y*.51)
 		draw_colored_polygon(PackedVector2Array([boat+Vector2(-25,0)*unit,boat+Vector2(26,0)*unit,boat+Vector2(17,9)*unit,boat+Vector2(-18,9)*unit]),Color("2b343a"))
 		draw_line(boat+Vector2(4,0)*unit,boat+Vector2(4,-29)*unit,Color("525d5c"),2*unit)

@@ -78,10 +78,14 @@ func _sprite(key: String, texture: Texture2D, at: Vector2, dimensions: Vector2, 
 		sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(sprite)
 		sprites[key] = sprite
-	sprite.texture = texture
+	if sprite.texture != texture:
+		sprite.texture = texture
 	sprite.position = Vector3(at.x,-at.y,depth)
-	sprite.scale = Vector3(dimensions.x/maxf(texture.get_width(),1),dimensions.y/maxf(texture.get_height(),1),1)
-	sprite.modulate = tint
+	var target_scale := Vector3(dimensions.x/maxf(texture.get_width(),1),dimensions.y/maxf(texture.get_height(),1),1)
+	if not sprite.scale.is_equal_approx(target_scale):
+		sprite.scale = target_scale
+	if sprite.modulate != tint:
+		sprite.modulate = tint
 	sprite.visible = true
 	_active[key] = true
 	return sprite
@@ -114,18 +118,23 @@ func _mirror_targets(entities: Node, origin: Vector2) -> void:
 		if bool(target.get("caught",false)) or not available:
 			continue
 		var at: Vector2 = entities.target_position(target)
-		if at.distance_to(origin)>1000:
+		if at.distance_squared_to(origin)>1000000.0:
 			continue
 		var id := str(target.id)
 		if boss_mode:
 			var texture := _memory_texture()
-			_sprite("target:"+id,texture,at,Vector2(28,28),14,Color("a2d8ca"))
+			var mem_sprite := _sprite("target:"+id,texture,at,Vector2(28,28),14,Color("a2d8ca"))
+			mem_sprite.rotation.z = 0.0 if EnvironmentState.reduced_motion else sin(float(entities.elapsed)*2.4+float(index))*0.08
 		else:
 			var species: int = entities._target_species(target)
 			var previous: Vector2 = entities.target_position(target,-0.04)
-			var facing := 1.0 if at.x>=previous.x else -1.0
+			var delta_pos := at - previous
+			var facing := 1.0 if delta_pos.x>=0.0 else -1.0
 			var phase := float(posmod(hash(id),1000))/100.0
-			_creature("target:"+id,species,at,58.0 if species==0 else 65.0,float(entities.elapsed)+phase/7.0,facing,12,Color.WHITE)
+			var fish_sprite := _creature("target:"+id,species,at,58.0 if species==0 else 65.0,float(entities.elapsed)+phase/7.0,facing,12,Color.WHITE)
+			if fish_sprite != null:
+				var pitch := 0.0 if EnvironmentState.reduced_motion or delta_pos.length_squared()<0.001 else clampf(-delta_pos.y/maxf(0.1,delta_pos.length())*0.18,-0.18,0.18)
+				fish_sprite.rotation.z = lerpf(fish_sprite.rotation.z, pitch, 0.25)
 		debug_counts.targets += 1
 
 func _mirror_wildlife(entities: Node, origin: Vector2) -> void:
@@ -137,19 +146,21 @@ func _mirror_wildlife(entities: Node, origin: Vector2) -> void:
 		var at: Vector2 = creature.position
 		var key := "wildlife:"+str(index)
 		index += 1
-		if at.distance_to(origin)>1100:
+		if at.distance_squared_to(origin)>1210000.0:
 			continue
-		_creature(key,int(creature.species),at,float(creature.size),float(creature.get("animation_time", wildlife.elapsed)),float(creature.facing),-4,Color(0.68,0.86,0.87,0.90),str(creature.get("animation_state","walk")))
+		var wildlife_sprite := _creature(key,int(creature.species),at,float(creature.size),float(creature.get("animation_time", wildlife.elapsed)),float(creature.facing),-4,Color(0.68,0.86,0.87,0.90),str(creature.get("animation_state","walk")))
+		if wildlife_sprite != null:
+			wildlife_sprite.rotation.z = 0.0 if EnvironmentState.reduced_motion else sin(float(wildlife.elapsed)*1.8+float(index)*1.1)*0.05
 		debug_counts.wildlife += 1
 
-func _creature(key: String, species: int, at: Vector2, width: float, seconds: float, facing: float, depth: float, tint: Color, state: String = "walk") -> void:
+func _creature(key: String, species: int, at: Vector2, width: float, seconds: float, facing: float, depth: float, tint: Color, state: String = "walk") -> Sprite3D:
 	var id: String = Wildlife._generated_species(species)
 	var data: Dictionary = Animator.frame_data(id,seconds,facing,state)
 	if data.is_empty():
-		return
+		return null
 	var size: Vector2 = data.size
 	var color := tint*Color(1,0.91,0.78) if species==2 else tint
-	_sprite(key,_frame(data.texture,data.source),at,Vector2(width,width*size.y/maxf(size.x,1)),depth,color)
+	return _sprite(key,_frame(data.texture,data.source),at,Vector2(width,width*size.y/maxf(size.x,1)),depth,color)
 
 func _prop(entities: Node, key: String, index: int, at: Vector2, dimensions: Vector2, tint := Color.WHITE) -> void:
 	var atlas: Texture2D = entities.get("props_atlas")
@@ -163,13 +174,13 @@ func _prop(entities: Node, key: String, index: int, at: Vector2, dimensions: Vec
 func _mirror_props(entities: Node, origin: Vector2) -> void:
 	for item in GameState.world.get("landmarks",[]):
 		var at := Vector2(float(item.x),float(item.y))
-		if at.distance_to(origin)>1100: continue
+		if at.distance_squared_to(origin)>1210000.0: continue
 		var variation := float(posmod(hash(str(item.id)),3))
 		var found: bool = GameState.adventure.get("discoveries",[]).has(item.id)
 		_prop(entities,"landmark:"+str(item.id),0,at+Vector2(0,18),Vector2(91+variation*8,110+variation*6),Color(0.87,0.98,0.91) if found else Color.WHITE)
 	for item in GameState.world.get("puzzles",[]):
 		var at := Vector2(float(item.x),float(item.y))
-		if at.distance_to(origin)>1100: continue
+		if at.distance_squared_to(origin)>1210000.0: continue
 		var kind := str(item.get("kind","light"))
 		var index := 1 if kind=="valve" else 2 if kind=="filter" else 3
 		var dimensions := Vector2(140,135) if index==1 else Vector2(127,162) if index==2 else Vector2(152,139)
@@ -178,19 +189,19 @@ func _mirror_props(entities: Node, origin: Vector2) -> void:
 		_prop(entities,"puzzle:"+str(item.id),index,visual_at,dimensions,Color(0.83,1.0,0.89) if done else Color.WHITE)
 	for item in GameState.world.get("caches",[]):
 		var at := Vector2(float(item.x),float(item.y))
-		if at.distance_to(origin)>1100: continue
+		if at.distance_squared_to(origin)>1210000.0: continue
 		var opened: bool = GameState.adventure.get("discoveries",[]).has(item.id)
 		_prop(entities,"cache:"+str(item.id),7,at+Vector2(0,12),Vector2(95,91),Color(0.8,0.87,0.84,0.55) if opened else Color.WHITE)
 	for item in GameState.world.get("hazards",[]):
 		var at := Vector2(float(item.x),float(item.y))
-		if at.distance_to(origin)>1100: continue
+		if at.distance_squared_to(origin)>1210000.0: continue
 		var urchin := str(item.kind)=="urchin"
 		_prop(entities,"hazard:"+str(item.id),4 if urchin else 5,at if urchin else at+LEAK_VISUAL_OFFSET,Vector2.ONE*float(item.radius)*2.0 if urchin else Vector2(122,132))
 	if int(GameState.player.get("progress",{}).get("day",1))>=3:
 		var motion: RefCounted = source.get("boss_motion")
 		var at: Vector2 = motion.position if motion != null else Vector2(3820,3140)
 		var boss: Texture2D = motion.frame() if motion != null else entities.get("boss_texture")
-		if at.distance_to(origin)<1300 and boss != null:
+		if at.distance_squared_to(origin)<1690000.0 and boss != null:
 			var sprite := _sprite("boss",boss,at-Vector2(0,5),Vector2(490,350) if motion!=null else Vector2(420,280),10,Color(1,1,1,0.6) if bool(GameState.player.get("progress",{}).get("bossDefeated",false)) else Color.WHITE)
 			sprite.rotation.z = -motion.visual_angle() if motion!=null else 0.0
 			debug_counts.boss = 1

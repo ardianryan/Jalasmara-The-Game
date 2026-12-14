@@ -47,15 +47,19 @@ uniform float reduced_motion = 0.0;
 void fragment() {
 	float depth = smoothstep(0.0, 1.0, UV.y);
 	vec3 water = mix(upper.rgb, lower.rgb, depth);
-	float world_x = floor((world_origin.x + UV.x * world_size.x) / 8.0) * 8.0;
-	float below_surface = floor(max(0.0, world_origin.y + UV.y * world_size.y - world_surface) / 8.0) * 8.0;
-	float drift = sin(TIME * 0.18) * 24.0 * (1.0 - reduced_motion);
-	float lane = abs(fract((world_x + below_surface * 0.22 + drift) / 530.0) - 0.5);
-	float shaft = 1.0 - smoothstep(0.07, 0.24, lane);
-	float inner = 1.0 - smoothstep(0.025, 0.09, lane);
-	float reach = smoothstep(4.0, 80.0, below_surface) * (1.0 - smoothstep(320.0, 1450.0, below_surface));
-	float glow = shaft * reach * daylight * (1.0 - clouds * 0.65);
-	ALBEDO = min(water + vec3(0.12, 0.14, 0.10) * glow + vec3(0.06, 0.075, 0.045) * inner * reach * daylight, vec3(1.0));
+	float world_x = world_origin.x + UV.x * world_size.x;
+	float below_surface = max(0.0, world_origin.y + UV.y * world_size.y - world_surface);
+	float t = TIME * (1.0 - reduced_motion);
+	float drift = sin(t * 0.22) * 26.0 + cos(t * 0.13) * 12.0;
+	float lane = abs(fract((world_x + below_surface * 0.24 + drift) / 520.0) - 0.5);
+	float lane_b = abs(fract((world_x * 1.35 + below_surface * 0.18 - drift * 0.7) / 410.0) - 0.5);
+	float shaft = (1.0 - smoothstep(0.05, 0.26, lane)) * 0.72 + (1.0 - smoothstep(0.04, 0.18, lane_b)) * 0.38;
+	float inner = 1.0 - smoothstep(0.018, 0.085, lane);
+	float reach = smoothstep(4.0, 75.0, below_surface) * (1.0 - smoothstep(340.0, 1500.0, below_surface));
+	float surface_veil = (1.0 - smoothstep(10.0, 420.0, below_surface)) * (0.5 + 0.5 * sin(world_x * 0.022 + t * 1.15) * cos(below_surface * 0.018 - t * 0.85)) * 0.055;
+	float sun_factor = daylight * (1.0 - clouds * 0.65);
+	float glow = shaft * reach * sun_factor;
+	ALBEDO = min(water + vec3(0.11, 0.145, 0.11) * glow + vec3(0.065, 0.085, 0.055) * inner * reach * sun_factor + vec3(0.20, 0.36, 0.34) * surface_veil * sun_factor, vec3(1.0));
 }
 """
 var _layers: Array[Dictionary] = []

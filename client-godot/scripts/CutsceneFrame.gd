@@ -231,7 +231,9 @@ func _process(delta: float) -> void:
 			outgoing_plate.hide()
 			outgoing_plate.texture = null
 	shot_pan_elapsed = minf(shot_pan_elapsed + delta, SHOT_PAN_SEC)
-	var pan_progress := smoothstep(0.0, 1.0, shot_pan_elapsed / SHOT_PAN_SEC)
+	var pan_t := clampf(shot_pan_elapsed / SHOT_PAN_SEC, 0.0, 1.0)
+	var pan_inv := 1.0 - pan_t
+	var pan_progress := 1.0 - pan_inv * pan_inv * pan_inv
 	shot_pan = shot_pan_from.lerp(shot_pan_target, pan_progress)
 	action_layer.elapsed = motif_time
 	action_layer.queue_redraw()
@@ -251,8 +253,17 @@ func _update_boss_position() -> void:
 	var approach := 0.0
 	if motif_id == "victory" and motif_beat == 2:
 		approach = 1.0 if EnvironmentState.reduced_motion else smoothstep(0.0, 1.0, clampf(motif_time / 1.15, 0.0, 1.0))
-	boss_art.anchor_left = lerpf(0.50, 0.24, approach)
-	boss_art.anchor_right = lerpf(0.98, 0.66, approach)
+	var float_y := 0.0 if EnvironmentState.reduced_motion else sin(boss_phase * 1.45) * 0.014
+	var float_x := 0.0 if EnvironmentState.reduced_motion else cos(boss_phase * 0.95) * 0.008
+	boss_art.anchor_left = lerpf(0.50, 0.24, approach) + float_x
+	boss_art.anchor_right = lerpf(0.98, 0.66, approach) + float_x
+	boss_art.anchor_top = 0.12 + float_y
+	boss_art.anchor_bottom = 0.68 + float_y
+	if boss_previous.visible:
+		boss_previous.anchor_left = boss_art.anchor_left
+		boss_previous.anchor_right = boss_art.anchor_right
+		boss_previous.anchor_top = boss_art.anchor_top
+		boss_previous.anchor_bottom = boss_art.anchor_bottom
 
 func _update_boss_tint() -> void:
 	if not boss_art.visible: return
@@ -293,12 +304,16 @@ func _draw() -> void:
 			draw_rect(Rect2(x,y,2.0,2.0),Color(1.0,0.82,0.42,0.36))
 	if motif_id in ["first_dive","cave_warning","boss_intro","boss_phase_two"]:
 		for i in range(6):
-			var x:=view.x*(.12+float(i)*.16)
-			draw_line(Vector2(x,-10),Vector2(x-view.x*.20,view.y*.77),Color(.31,.91,.91,.06),6)
+			var sway:=0.0 if EnvironmentState.reduced_motion else sin(motion*0.55+float(i)*1.3)*view.x*0.015
+			var x:=view.x*(.12+float(i)*.16)+sway
+			var alpha:=.055 if EnvironmentState.reduced_motion else .045+.025*sin(motion*0.7+float(i))
+			draw_line(Vector2(x,-10),Vector2(x-view.x*.20+sway*0.6,view.y*.77),Color(.34,.92,.92,alpha),8)
 		for i in range(22):
-			var x:=fposmod(float(i)*107.0+sin(motion*.8+float(i))*9.0,view.x)
+			var x:=fposmod(float(i)*107.0+sin(motion*.9+float(i))*9.0,view.x)
 			var y:=fposmod(float(i)*67.0-motion*(12.0+float(i%5)*3.0),view.y*.8)
-			draw_arc(Vector2(x,y),2.5+float(i%3),0,TAU,12,Color(.57,.95,.94,.22),1)
+			var r:=2.5+float(i%3)
+			draw_arc(Vector2(x,y),r,0,TAU,12,Color(.57,.95,.94,.24),1)
+			draw_arc(Vector2(x-r*0.25,y-r*0.25),r*0.4,PI*1.1,PI*1.6,6,Color(.85,1.0,.99,.32),1)
 	if motif_id=="earthquake" and motif_beat<=2:
 		var shake:=2.0 if EnvironmentState.reduced_motion else sin(motion*28.0)*4.0
 		for i in range(5):
@@ -351,9 +366,9 @@ func _shot_target(cinematic_id: String, index: int) -> Vector2:
 func _backdrop_rect() -> Rect2:
 	var source:=Vector2(backdrop.get_size())
 	var focus:=0.0 if EnvironmentState.reduced_motion else motif_time
-	var zoom:=1.08
+	var zoom:=1.08 + (0.0 if EnvironmentState.reduced_motion else sin(backdrop_time*0.42)*0.006)
 	if motif_id=="boss_intro" and motif_beat==1:
-		zoom=1.12-0.04*clampf(focus/2.4,0.0,1.0)
+		zoom=1.12-0.04*smoothstep(0.0,1.0,clampf(focus/2.4,0.0,1.0))
 	var scale:=maxf(size.x/source.x,size.y/source.y)*zoom
 	var painted:=source*scale
 	var pan:=Vector2.ZERO if EnvironmentState.reduced_motion else Vector2(sin(backdrop_time*.22)*8.0,cos(backdrop_time*.17)*4.0)+shot_pan

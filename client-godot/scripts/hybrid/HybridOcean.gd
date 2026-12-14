@@ -172,18 +172,26 @@ func _add_sky_and_water() -> void:
 shader_type spatial;
 render_mode unshaded, cull_disabled;
 void fragment() {
-	float cloud = sin(UV.x * 23.0 + TIME * 0.025) * sin(UV.y * 12.0 + UV.x * 7.0) * 0.035;
-	ALBEDO = mix(vec3(0.35, 0.64, 0.69), vec3(0.81, 0.85, 0.73), UV.y) + cloud;
+	float drift = TIME * 0.022;
+	float cloud_a = sin(UV.x * 19.0 + drift) * cos(UV.y * 9.0 + UV.x * 5.0);
+	float cloud_b = sin(UV.x * 37.0 - drift * 0.65 + UV.y * 11.0);
+	float cloud = smoothstep(0.18, 0.85, (cloud_a * 0.6 + cloud_b * 0.4) * 0.5 + 0.5) * (1.0 - UV.y * 0.65) * 0.065;
+	float horizon = pow(clamp(UV.y, 0.0, 1.0), 1.8) * 0.09;
+	vec3 sky = mix(vec3(0.32, 0.62, 0.70), vec3(0.79, 0.86, 0.75), UV.y);
+	ALBEDO = sky + vec3(0.16, 0.14, 0.09) * horizon + vec3(cloud);
 }
 """)
-	_shader_plane("TidalSurface", Vector2(width / 2, surface), Vector2(width, 28), -40, """
+	_shader_plane("TidalSurface", Vector2(width / 2, surface), Vector2(width, 56), -40, """
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never;
 void fragment() {
-	float ridge = 0.5 + sin(UV.x * 170.0 + TIME * 1.4) * 0.14 + sin(UV.x * 70.0 - TIME) * 0.08;
-	float foam = 1.0 - smoothstep(0.05, 0.22, abs(UV.y - ridge));
-	ALBEDO = mix(vec3(0.18, 0.64, 0.66), vec3(0.75, 0.91, 0.8), foam);
-	ALPHA = foam * 0.75;
+	float ridge = 0.46 + sin(UV.x * 155.0 + TIME * 1.45) * 0.11 + sin(UV.x * 64.0 - TIME * 0.95) * 0.07 + cos(UV.x * 240.0 + TIME * 2.1) * 0.035;
+	float crest = 1.0 - smoothstep(0.03, 0.15, abs(UV.y - ridge));
+	float snell = (1.0 - smoothstep(0.02, 0.42, abs(UV.y - ridge))) * (0.55 + 0.45 * sin(UV.x * 92.0 - TIME * 1.8));
+	float bleed = smoothstep(0.35, 0.95, UV.y) * (1.0 - smoothstep(0.82, 1.0, UV.y)) * 0.25;
+	vec3 color = mix(vec3(0.16, 0.60, 0.64), vec3(0.76, 0.94, 0.85), clamp(crest + snell * 0.35, 0.0, 1.0));
+	ALBEDO = color + vec3(0.14, 0.20, 0.18) * crest;
+	ALPHA = clamp(crest * 0.82 + snell * 0.32 + bleed, 0.0, 0.85);
 }
 """)
 

@@ -11,6 +11,7 @@ var _sample_clock := 0.0
 var _wake_clock := 0.0
 var _world_id := 0
 var _polygons: Array[PackedVector2Array] = []
+var _polygon_bounds: Array[Rect2] = []
 var _shafts: Array[Dictionary] = []
 var _motes: Array[Dictionary] = []
 var _caustics: Array[Vector2] = []
@@ -97,16 +98,26 @@ func _process(delta: float) -> void:
 
 func _build_contours() -> void:
 	_polygons.clear()
+	_polygon_bounds.clear()
 	for contour in GameState.world.get("terrainContours",[]):
 		var polygon := PackedVector2Array()
 		for point in contour: polygon.append(Vector2(float(point[0]),float(point[1])))
-		if polygon.size()>2: _polygons.append(polygon)
+		if polygon.size()>2:
+			_polygons.append(polygon)
+			var bounds := Rect2(polygon[0], Vector2.ZERO)
+			for i in range(1, polygon.size()):
+				bounds = bounds.expand(polygon[i])
+			_polygon_bounds.append(bounds.grow(2.0))
 	_field.configure(_polygons)
 
 func clip_ray(origin: Vector2, target: Vector2) -> Vector2:
 	var closest := target
 	var distance := origin.distance_squared_to(target)
-	for polygon in _polygons:
+	var ray_bounds := Rect2(origin, Vector2.ZERO).expand(target).grow(2.0)
+	for poly_index in range(_polygons.size()):
+		if poly_index < _polygon_bounds.size() and not _polygon_bounds[poly_index].intersects(ray_bounds):
+			continue
+		var polygon := _polygons[poly_index]
 		for index in range(polygon.size()):
 			var hit: Variant = Geometry2D.segment_intersects_segment(origin,target,polygon[index],polygon[(index+1)%polygon.size()])
 			if hit is Vector2 and origin.distance_squared_to(hit)<distance:
@@ -115,8 +126,10 @@ func clip_ray(origin: Vector2, target: Vector2) -> Vector2:
 	return closest
 
 func _solid(point: Vector2) -> bool:
-	for polygon in _polygons:
-		if Geometry2D.is_point_in_polygon(point,polygon): return true
+	for poly_index in range(_polygons.size()):
+		if poly_index < _polygon_bounds.size() and not _polygon_bounds[poly_index].has_point(point):
+			continue
+		if Geometry2D.is_point_in_polygon(point,_polygons[poly_index]): return true
 	return false
 
 func _sample_water(player: Vector2,reduced: bool) -> void:
@@ -181,7 +194,16 @@ func _draw() -> void:
 	for shaft in _shafts:
 		var strength := 0.025*shallow*(0.8+sin(elapsed*0.4+float(shaft.phase))*0.2)
 		if strength<0.001: continue
-		draw_colored_polygon(PackedVector2Array([_screen(shaft.leftStart),_screen(shaft.rightStart),_screen(shaft.rightEnd),_screen(shaft.leftEnd)]),Color(0.78,0.94,0.78,strength))
+		var ls := _screen(shaft.leftStart)
+		var rs := _screen(shaft.rightStart)
+		var re := _screen(shaft.rightEnd)
+		var le := _screen(shaft.leftEnd)
+		draw_colored_polygon(PackedVector2Array([ls,rs,re,le]),Color(0.76,0.94,0.80,strength))
+		var core_ls := ls.lerp(rs, 0.28)
+		var core_rs := ls.lerp(rs, 0.72)
+		var core_le := le.lerp(re, 0.28)
+		var core_re := le.lerp(re, 0.72)
+		draw_colored_polygon(PackedVector2Array([core_ls,core_rs,core_re,core_le]),Color(0.84,0.98,0.88,strength*0.65))
 	for mote in _motes:
 		var near: bool = mote.near
 		var camera: Camera2D=source.get("camera")
@@ -199,13 +221,16 @@ func _draw() -> void:
 			draw_polyline(PackedVector2Array([at+Vector2(-9,1),at+Vector2(-3,-2),at+Vector2(5,0),at+Vector2(10,-2)]),Color(0.68,0.91,0.78,alpha),1)
 	for wake in _wakes:
 		var age := float(wake.age)
+		var life := clampf(1.0 - age / 1.1, 0.0, 1.0)
 		var flow: Vector2=Vector2(wake.flow)*age+Vector2(0,-age*6)
 		var world_at:=_field.trace(wake.at,flow)
 		if _solid(world_at): continue
 		var at:=_screen(world_at).round()
-		var length := 3+age*5
+		var length := 3.5+age*6.0
 		var end:=_screen(_field.trace(world_at,Vector2(-float(wake.facing)*length,1))).round()
-		draw_line(at,end,Color(0.65,0.89,0.84,(1-age/1.1)*0.23),1)
+		draw_line(at,end,Color(0.68,0.92,0.88,life*0.26),1)
+		if age < 0.75:
+			draw_arc(at, 1.5 + age * 4.5, 0.0, TAU, 10, Color(0.76, 0.96, 0.92, life * 0.16), 1)
 
 func debug_status() -> Dictionary:
 	return {"active":enabled,"depth":_depth,"motes":_motes.size(),"wakes":_wakes.size(),"shafts":_shafts.size(),"contourClips":_clips,"causticPatches":_caustics.size(),"current":[float(_weather.get("current_x",0)),float(_weather.get("current_y",0))],"reducedMotion":bool(_weather.get("reduced_motion",false)),"threeDParticles":0,"qualityBudgets":{"motes":_mote_budget,"wakes":_wake_budget,"shafts":_shaft_budget},"clockPaused":_paused,"currentField":_field.debug_status()}

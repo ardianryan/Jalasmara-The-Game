@@ -67,7 +67,7 @@ func advance(delta: float, session: String, hits: int, required: int, paused: bo
 	var speed := 0.3 if phase == 0 else 0.48 if phase == 1 else 0.68
 	var reach := 35.0 if phase == 0 else 110.0 if phase == 1 else 145.0
 	var rise := 18.0 if phase == 0 else 40.0 if phase == 1 else 58.0
-	var destination := ANCHOR + Vector2(90.0 + sin(elapsed * speed) * reach, cos(elapsed * speed) * rise)
+	var destination := ANCHOR + Vector2(90.0 + sin(elapsed * speed) * reach, cos(elapsed * speed) * rise + sin(elapsed * speed * 2.0) * rise * 0.20)
 	var attack_offset := 0.0
 	if not engaged or phase == 0:
 		attack_clock = 0.0
@@ -98,8 +98,8 @@ func advance(delta: float, session: String, hits: int, required: int, paused: bo
 		position = destination
 	if dt > 0.0:
 		var vertical_speed := (position.y - previous.y) / dt
-		var pitch_target := clampf(-vertical_speed / 650.0, -0.09, 0.09)
-		visual_pitch = lerpf(visual_pitch, pitch_target, 1.0 - exp(-dt * 5.0))
+		var pitch_target := clampf(-vertical_speed / 580.0, -0.11, 0.11)
+		visual_pitch = lerpf(visual_pitch, pitch_target, 1.0 - exp(-dt * 6.5))
 
 func snapshot() -> Dictionary:
 	return {"x": position.x, "y": position.y, "phase": phase, "frame": floori(fposmod(swim_phase, TAU) / TAU * FRAME_COUNT) % FRAME_COUNT, "angle": visual_pitch, "attackOrigin": attack_origin(), "telegraph": telegraph, "attackEvent": attack_event, "attackClock": attack_clock}

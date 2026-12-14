@@ -80,7 +80,8 @@ func _physics_process(delta: float) -> void:
 		var input := touch if touch.length_squared()>0 else Input.get_vector("left","right","up","down")
 		input = input.limit_length()
 		if in_water:
-			velocity = velocity.move_toward(input*speed,delta*500)
+			var swim_rate := 6.5 if input.length_squared()>0.01 else 4.2
+			velocity = velocity.lerp(input*speed,1.0-exp(-delta*swim_rate))
 		else:
 			if input_transform.is_valid(): input = input_transform.call(input,position)
 			velocity = velocity.move_toward(input*LAND_WALK_SPEED*float(traversal_state.get("paceScale",1.0)),delta*850)
