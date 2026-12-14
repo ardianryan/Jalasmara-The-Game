@@ -579,6 +579,7 @@ func _process(delta: float) -> void:
 	if not GameState.player.is_empty():
 		EnvironmentState.update_story(int(GameState.player.progress.day),str(GameState.player.progress.stage))
 	var submerged := not GameState.dive.is_empty()
+	PlayerScript.update_camera_follow(camera,nala.velocity,nala.speed if submerged else PlayerScript.LAND_WALK_SPEED,submerged,modal_open or not cutscene_id.is_empty() or ViewportLayout.host_paused,delta)
 	var hybrid_active: bool = is_instance_valid(hybrid) and hybrid.is_active()
 	nala.hybrid_visual = hybrid_active or (is_instance_valid(land_renderer) and land_renderer.active)
 	entities.visible = not hybrid_active

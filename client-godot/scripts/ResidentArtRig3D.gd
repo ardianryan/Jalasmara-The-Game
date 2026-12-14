@@ -66,12 +66,16 @@ void fragment() { vec4 texel=texture(atlas_tex,part_uv); if(texel.a<0.5) discard
 	body_mesh.material_override=_body_material
 	body_mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(body_mesh)
-	if str(actor.resident_id)=="npc_kid_gito":
+	var rid := str(actor.resident_id)
+	if rid == "npc_kid_gito":
 		_configure_lookout_pose("gito-lookout.png")
 		_configure_rear_pose("gito")
-	elif str(actor.resident_id)=="npc_kid_bagas":
+	elif rid == "npc_kid_bagas":
 		_configure_lookout_pose("bagas-telescope.png")
 		_configure_rear_pose("bagas")
+	elif rid in ["npc_direktur_cakrawala", "npc_kid_kinasih", "npc_kid_danu", "npc_kid_cempaka"]:
+		var stem := "direktur" if rid == "npc_direktur_cakrawala" else rid.trim_prefix("npc_kid_")
+		_configure_rear_pose(stem)
 	var index:=0
 	for name in data.parts:
 		var rect:Array=data.parts[name].rect
@@ -447,7 +451,7 @@ func _build_prop(kind:String) -> void:
 		_box(Vector3(0,-11,0),Vector3(7,3,2),"bb8a51")
 
 func debug_status() -> Dictionary:
-	return {"id":str(actor.resident_id),"authoredViews":4 if str(actor.resident_id)=="npc_kid_bagas" and _rear_mesh!=null else 2 if _rear_mesh!=null else 1,"view":"rear_"+_rear_view if _rear_mesh!=null and _rear_mesh.visible and _rear_view in ["nw","ne"] else "rear" if _rear_mesh!=null and _rear_mesh.visible else "front_three_quarter","mirrored":false,"bodyScale":float(actor.body_scale),"pelvisDrop":_drop,"pelvisShiftX":_pelvis_shift_x,"contacts":_contacts.duplicate(true),"integration":_integration.duplicate(true),"workFacing":[_work_facing.x,_work_facing.y],"separateProp":_held.get_child_count()>0,"hands":hands.duplicate(),"links":_links.duplicate(true),"clip":str(_state.get("clip","idle")),"lookoutPose":_lookout_mesh!=null and _lookout_mesh.visible,"parts":sprites.size(),"bodyDrawCalls":4 if _rear_mesh!=null and _rear_mesh.visible else 1,"rootMotion":false,"logicalDirection":str(_state.get("direction","south")),"source":"original resident pixel partitions plus authored northward rear upper and heels for Gito or Bagas"}
+	return {"id":str(actor.resident_id),"authoredViews":4 if str(actor.resident_id)=="npc_kid_bagas" and _rear_mesh!=null else 2 if _rear_mesh!=null else 1,"view":"rear_"+_rear_view if _rear_mesh!=null and _rear_mesh.visible and _rear_view in ["nw","ne"] else "rear" if _rear_mesh!=null and _rear_mesh.visible else "front_three_quarter","mirrored":false,"bodyScale":float(actor.body_scale),"pelvisDrop":_drop,"pelvisShiftX":_pelvis_shift_x,"contacts":_contacts.duplicate(true),"integration":_integration.duplicate(true),"workFacing":[_work_facing.x,_work_facing.y],"separateProp":_held.get_child_count()>0,"hands":hands.duplicate(),"links":_links.duplicate(true),"clip":str(_state.get("clip","idle")),"lookoutPose":_lookout_mesh!=null and _lookout_mesh.visible,"parts":sprites.size(),"bodyDrawCalls":4 if _rear_mesh!=null and _rear_mesh.visible else 1,"rootMotion":false,"logicalDirection":str(_state.get("direction","south")),"source":"original resident pixel partitions plus authored northward rear upper and heels for all six expansion residents"}
 
 func pose_snapshot() -> Dictionary:
 	return debug_status()

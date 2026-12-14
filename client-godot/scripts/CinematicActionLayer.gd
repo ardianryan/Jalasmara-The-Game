@@ -150,6 +150,16 @@ func _draw() -> void:
 			if motif_beat == 1: _draw_fractured_pipe(size, motion)
 			else: _draw_crystal(size, motion)
 			_draw_boss_condition(size,false,false,motion)
+			var nala_p2 := Vector2(size.x*(.23 if motif_beat==1 else .24), size.y*(.54 if motif_beat==1 else .55)+sin(motion*1.8)*2.0*(_unit(size)))
+			_draw_swimmer(nala_p2, _unit(size), motion, "reach" if motif_beat==1 else "swim")
+			if motif_beat==1:
+				var pipe_mouth := _pipe_outlet(size)
+				var pulse := _progress(motion, 1.4)
+				draw_line(nala_p2+Vector2(31,-14)*_unit(size), nala_p2.lerp(pipe_mouth, 0.42), Color(.36,.95,.98,.48*(1.0-pulse*.45)), 2.0*_unit(size))
+			else:
+				var crystal_core := Vector2(size.x*.77, size.y*.28)
+				var beam_alpha := .30 if EnvironmentState.reduced_motion else .18+.16*absf(sin(motion*2.4))
+				draw_line(crystal_core, nala_p2+Vector2(28,-13)*_unit(size), Color(.42,.98,.96,beam_alpha), 2.0*_unit(size))
 		"victory":
 			_draw_victory(size, motion)
 			if motif_beat<=2: _draw_boss_condition(size,true,false,motion)
@@ -483,6 +493,11 @@ func _draw_prologue(view: Vector2, motion: float) -> void:
 				var phase:=fposmod(float(i)*.19+motion*(.33+float(i%3)*.06),1.0)
 				var p:=mouth+Vector2((-17.0-phase*110.0)*unit,(17.0+phase*61.0)*unit)
 				draw_rect(Rect2(p,Vector2(2+float(i%3),2+float(i%2))*unit),Color(.72,.33,.82,.18+.26*phase))
+			for i in range(5):
+				var ripple_x:=view.x*(.18+float(i)*.09)
+				var ripple_y:=view.y*(.57+float(i%2)*.03)
+				var drift:=0.0 if EnvironmentState.reduced_motion else sin(motion*1.7+float(i)*1.3)*5.0*unit
+				draw_line(Vector2(ripple_x+drift,ripple_y),Vector2(ripple_x+drift+14.0*unit,ripple_y),Color(.44,.82,.78,.28),unit)
 		3:
 			_draw_forgotten_work(view,motion)
 		4:
@@ -727,6 +742,11 @@ func _draw_first_kedai_wira(view: Vector2, motion: float) -> void:
 	var cup:=art_dest.position+Vector2(165,83)*art_dest.size.x/192.0
 	var glint:=.48 if EnvironmentState.reduced_motion else .27+.23*absf(sin(motion*2.6))
 	draw_arc(cup,5*unit,PI*.96,TAU*1.9,12,Color(.98,.83,.49,glint),unit)
+	if not EnvironmentState.reduced_motion:
+		for s in range(2):
+			var phase:=fposmod(motion*.55+float(s)*.48,1.0)
+			var wisp:=cup+Vector2(sin(phase*TAU+float(s))*3.0*unit,-(4.0+phase*16.0)*unit)
+			draw_rect(Rect2(wisp,Vector2(2.0,2.5)*unit),Color(.98,.94,.85,.34*(1.0-phase)))
 
 func _draw_saras(view: Vector2, motion: float) -> void:
 	if motif_beat!=2: return
@@ -853,6 +873,7 @@ func _draw_service(view: Vector2, motion: float) -> void:
 		draw_set_transform(Vector2.ZERO)
 		# The lower rail cuts across his feet, keeping him outside the open window.
 		draw_line(Vector2(view.x*.705,view.y*.49),Vector2(view.x*.965,view.y*.49),Color("64452f"),3*unit)
+		draw_circle(Vector2(view.x*.46,view.y*.42),28.0*unit,Color(1.0,.79,.39,.07))
 		for i in range(7):
 			var drip:=fposmod(motion*16.0+float(i)*9.0,52.0)
 			var p:=Vector2(view.x*(.73+float(i)*.031),view.y*.31+drip*unit)
@@ -1069,6 +1090,9 @@ func _draw_earthquake(view: Vector2, motion: float) -> void:
 		for i in range(4):
 			var p:=Vector2(view.x*(.53+float(i)*.045),view.y*(.36-float(i%2)*.06)+sin(motion*1.6+float(i))*3*unit)
 			draw_circle(p,3*unit,Color(.45,.95,.94,.55))
+		if not EnvironmentState.reduced_motion:
+			var lamp_ring:=fposmod(motion*.65,1.0)
+			draw_arc(Vector2(view.x*.46,view.y*.50),(8.0+lamp_ring*18.0)*unit,0,TAU,16,Color(.47,.96,.94,.42*(1.0-lamp_ring)),unit)
 	else:
 		var speaker_key: String=["saras","beno","wira"][motif_beat-4]
 		var support_index:=0
@@ -1088,10 +1112,14 @@ func _draw_earthquake(view: Vector2, motion: float) -> void:
 
 func _draw_boss_intro(view: Vector2, motion: float) -> void:
 	var unit:=_unit(view)
+	var bob:=0.0 if EnvironmentState.reduced_motion else sin(motion*1.7)*2.2*unit
 	if motif_beat==1:
 		var sweep:=_progress(motion,2.2)
+		var swim_in:=_ease_out_cubic(clampf(motion/1.15,0.0,1.0))
+		var nala:=Vector2(view.x*lerpf(.16,.24,swim_in),view.y*.54+bob)
 		draw_rect(Rect2(Vector2.ZERO,view),Color(.01,.04,.10,.78*(1.0-_progress(motion,3.0))))
-		var origin:=Vector2(view.x*.27,view.y*.52)
+		_draw_swimmer(nala,unit,motion,"swim" if swim_in<.98 else "glide")
+		var origin:=nala+Vector2(28,-13)*unit
 		var target:=Vector2(view.x*(.48+sweep*.34),view.y*(.44-sweep*.11))
 		draw_colored_polygon(PackedVector2Array([origin,target+Vector2(-24,-25)*unit,target+Vector2(24,25)*unit]),Color(.31,.83,.93,.11+sweep*.15))
 		draw_line(origin,target,Color(.52,.94,.97,.33),unit)
@@ -1102,18 +1130,20 @@ func _draw_boss_intro(view: Vector2, motion: float) -> void:
 			var shock:=_progress((sweep-.75)*2.2,.6)
 			draw_arc(Vector2(view.x*.75,view.y*.40),(10+shock*130)*unit,PI*.5,PI*1.5,28,Color(.54,.96,.99,.55*(1.0-shock)),2*unit)
 	else:
+		var nala:=Vector2(view.x*.23,view.y*(.555 if motif_beat==3 else .54)+bob)
+		_draw_swimmer(nala,unit,motion,"reach" if motif_beat==3 else "glide")
 		for i in range(7):
 			var phase:=fposmod(motion*.5+float(i)*.22,1.0)
 			var p:=Vector2(view.x*(.75+float(i%3)*.02),view.y*(.21+phase*.27))
 			draw_rect(Rect2(p,Vector2(2+float(i%2),2)*unit),Color(.78,.25,.88,.54*(1.0-phase)))
 		if motif_beat==3:
-			var card:=Rect2(Vector2(view.x*.19,view.y*.275),Vector2(view.x*.62,view.y*.305))
+			var card:=Rect2(Vector2(view.x*.20,view.y*.215),Vector2(view.x*.60,view.y*.275))
 			draw_rect(card,Color(.055,.10,.15,.91))
 			draw_rect(card,Color("d4a359"),false,3*unit)
 			draw_rect(Rect2(card.position+Vector2(5,5)*unit,card.size-Vector2(10,10)*unit),Color(.40,.86,.87,.80),false,unit)
-			draw_string(BODY_FONT,Vector2(card.position.x,card.position.y+29*unit),"PENJAGA SAMUDRA YANG TERCEMAR",HORIZONTAL_ALIGNMENT_CENTER,card.size.x,roundi(16*unit),Color("efcd9c"))
-			draw_string(PIXEL_FONT,Vector2(card.position.x,card.position.y+63*unit),"GAJAH MINA",HORIZONTAL_ALIGNMENT_CENTER,card.size.x,roundi(26*unit),Color("e8f9e7"))
-			draw_string(BODY_FONT,Vector2(card.position.x,card.position.y+88*unit),"100 m  ·  TAMANSARI",HORIZONTAL_ALIGNMENT_CENTER,card.size.x,roundi(16*unit),Color("9ce5df"))
+			draw_string(BODY_FONT,Vector2(card.position.x,card.position.y+27*unit),"PENJAGA SAMUDRA YANG TERCEMAR",HORIZONTAL_ALIGNMENT_CENTER,card.size.x,roundi(15*unit),Color("efcd9c"))
+			draw_string(PIXEL_FONT,Vector2(card.position.x,card.position.y+58*unit),"GAJAH MINA",HORIZONTAL_ALIGNMENT_CENTER,card.size.x,roundi(24*unit),Color("e8f9e7"))
+			draw_string(BODY_FONT,Vector2(card.position.x,card.position.y+82*unit),"100 m  ·  TAMANSARI",HORIZONTAL_ALIGNMENT_CENTER,card.size.x,roundi(15*unit),Color("9ce5df"))
 
 func _boss_sprite_point(view: Vector2, source: Vector2) -> Vector2:
 	var boss: Control=get_parent().get("boss_art") if get_parent()!=null else null

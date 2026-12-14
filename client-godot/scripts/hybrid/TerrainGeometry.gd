@@ -143,19 +143,31 @@ func _build_reef(rect: Rect2, index: int) -> void:
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var band_height:=float(profile.get("bandHeight",52.0))
 	var band_count:=maxi(1,ceili(rect.size.y/band_height))
+	var split_wide := index == 12 or rect.size.x >= 900.0
+	var col_width := 215.0 if split_wide else rect.size.x + 2.0
+	var col_count := maxi(1, ceili(rect.size.x / col_width)) if split_wide else 1
 	for band in range(band_count):
 		var y0:=rect.position.y+band*band_height
-		var strip:=PackedVector2Array([Vector2(rect.position.x-1,y0),Vector2(rect.end.x+1,y0),Vector2(rect.end.x+1,y0+band_height),Vector2(rect.position.x-1,y0+band_height)])
-		for section in Geometry2D.intersect_polygons(front,strip):
-			var triangles:=Geometry2D.triangulate_polygon(section)
-			for offset in range(0,triangles.size(),3):
-				var points: Array[Vector3]=[]
-				for corner in range(3):
-					var at: Vector2=section[triangles[offset+corner]]
-					var relief:=FRONT_DEPTH+float(profile.peak)*(.5+.3*sin(at.x*.008+index)+.2*sin(band*1.9))
-					points.append(_point(at,relief))
-				var shade:=Color(profile.top).lerp(Color(profile.side),.18+.12*float(band%3))
-				_triangle(tool,points[0],points[1],points[2],column,shade)
+		var band_top_weight := 1.0 - float(band) / maxf(1.0, float(band_count - 1)) if band_count > 1 else 1.0
+		for col in range(col_count):
+			var x0 := rect.position.x - 1.0 + float(col) * col_width
+			var x1 := rect.end.x + 1.0 if col == col_count - 1 else minf(rect.end.x + 1.0, rect.position.x + float(col + 1) * col_width)
+			var strip:=PackedVector2Array([Vector2(x0,y0),Vector2(x1,y0),Vector2(x1,y0+band_height),Vector2(x0,y0+band_height)])
+			for section in Geometry2D.intersect_polygons(front,strip):
+				var triangles:=Geometry2D.triangulate_polygon(section)
+				for offset in range(0,triangles.size(),3):
+					var points: Array[Vector3]=[]
+					for corner in range(3):
+						var at: Vector2=section[triangles[offset+corner]]
+						var relief:=FRONT_DEPTH+float(profile.peak)*(.45+.32*sin(at.x*.011+index)+.23*cos(at.x*.027+band*1.9))
+						points.append(_point(at,relief))
+					var bay_shift := sin(float(col) * 1.618 + float(band) * 0.9) * 0.5 + 0.5
+					var shade:=Color(profile.top).lerp(Color(profile.side),0.14+0.14*float(band%3)+0.16*bay_shift)
+					if split_wide:
+						var rim := Color(1.18,1.20,1.03)
+						var recess := Color(0.58,0.80,0.85)
+						shade = recess.lerp(rim, clampf(band_top_weight * 0.72 + bay_shift * 0.28, 0.0, 1.0))
+					_triangle(tool,points[0],points[1],points[2],column,shade)
 	var terrace_count := int(profile.terraces)
 	for segment in range(outline.size()):
 		var next := (segment + 1) % outline.size()

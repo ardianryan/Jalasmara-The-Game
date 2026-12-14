@@ -486,7 +486,9 @@ func _build_soft_ground_edge(surface: Dictionary, polygon: PackedVector2Array, h
 	var vertices:=PackedVector3Array()
 	var colors:=PackedColorArray()
 	var indices:=PackedInt32Array()
-	var insets:=Geometry2D.offset_polygon(polygon,-7.0)
+	var insets:=Geometry2D.offset_polygon(polygon,-9.0)
+	if insets.size()!=1 or insets[0].size()<3:
+		insets=Geometry2D.offset_polygon(polygon,-7.0)
 	if insets.size()!=1 or insets[0].size()<3:
 		for point in polygon: vertices.append(map_point(point,height))
 		_mesh(str(surface.id),vertices,triangles,_materials.get_material(str(surface.material)))

@@ -73,6 +73,7 @@ const scripts = [
   "scripts/tests/cutscene-wide-actor-audit.gd",
   "scripts/tests/phase-one-support-stage-parity.gd",
   "scripts/tests/phase-one-director-capture.gd",
+  "scripts/tests/phase-one-full-playback.gd",
   "scripts/tests/cutscene-acting-followup.gd",
   "scripts/tests/cutscene-articulated-poses.gd",
   "scripts/tests/cutscene-market-reaction.gd",

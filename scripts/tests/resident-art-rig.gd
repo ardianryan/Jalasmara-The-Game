@@ -84,7 +84,7 @@ func _run() -> void:
 				await process_frame
 				RenderingServer.force_draw()
 				root.get_texture().get_image().save_png(output+"/gito-walk-%02d.png"%sample)
-			var expected_views:=4 if str(profile.id)=="npc_kid_bagas" else 2 if str(profile.id)=="npc_kid_gito" else 1
+			var expected_views:=4 if str(profile.id)=="npc_kid_bagas" else 2
 			assert(status.authoredViews==expected_views and not status.mirrored and status.separateProp)
 			assert(is_equal_approx(float(status.contacts.turnCosine),.8),"Resident path corners need the explicit tighter turn handover")
 			var left_leg:Dictionary=status.links.leg_left

@@ -135,7 +135,7 @@ func set_locomotion(velocity: Vector2,delta: float,visual_velocity := Vector2.IN
 			_settle_frames.clear()
 			_pose_walking=false
 			return
-		if (previous_speed>.1 or (was_frozen and _settle_frames.is_empty())) and _pose_walking and appearance=="male_nusantara" and outfit in ["daily","explorer"]:
+		if (previous_speed>.1 or (was_frozen and _settle_frames.is_empty())) and _pose_walking and directional_pilot_active() and outfit in ["daily","explorer","diving"]:
 			# Existing reviewed lowering poses; no new actor displacement or step event.
 			var landing:=1 if _pose_frame<4 else 5
 			_settle_frames.assign([_pose_frame])
@@ -253,11 +253,11 @@ func animate(moving: bool, in_water: bool, facing: int, elapsed: float) -> void:
 			frame=floori(phase*8.0)%8 if moving else 4
 		else:
 			frame=3+int(kick[floori(phase*8.0)%8]) if moving else 5
-		var target_pitch:=clampf(_swim_velocity.y/maxf(1.0,_swim_velocity.length())*.16,-.16,.16) if moving else 0.0
+		var target_pitch:=clampf(_swim_velocity.y/maxf(1.0,_swim_velocity.length())*.21,-.21,.21) if moving else (0.0 if reduced else sin(elapsed*1.4)*.025)
 		var damp:=clampf(1.0-exp(-maxf(get_process_delta_time(),0.016)*11.0),0.22,0.48)
 		rotation=lerpf(rotation,(target_pitch+_shot_pulse*.08*float(facing)-hurt*.11*float(facing))*(.45 if reduced else 1.0),damp)
 		position.x=-_shot_pulse*(1.5 if reduced else 3.0)*float(facing)+(0.0 if reduced else sin(elapsed*55.0)*hurt*2.0)
-		position.y=(sin(phase*TAU)*(.5 if reduced else 1.5)+(0.0 if reduced else sin(phase*TAU*2.0)*0.35) if moving else 0.0 if reduced else sin(elapsed*1.9)*.8)-hurt*1.5
+		position.y=(sin(phase*TAU)*(.5 if reduced else 1.7)+(0.0 if reduced else sin(phase*TAU*2.0)*0.40) if moving else 0.0 if reduced else sin(elapsed*1.9)*.8)-hurt*1.5
 		return
 	rotation=0.0
 	position.x=0.0

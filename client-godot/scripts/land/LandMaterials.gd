@@ -67,13 +67,16 @@ void fragment() {
 		color=mix(color,color*vec3(.70,.82,.68),tufts*.58);
 	}
 	if(kind==16 && abs(normal_world.z)>.85) {
-		// Packed earth has broad compressed patches, rather than a uniformly bright fill.
+		// Packed earth has broad compressed patches and warm sunlit mineral flecks.
 		vec2 grit=floor(planar/12.0);
-		color*=mix(vec3(.88,.94,.96),vec3(1.08,1.01,.92),patch);
-		float pebble=step(.94,hash(vec3(grit,8.0)));
-		float speck=step(.89,hash(vec3(grit*2.0,13.0)));
-		color=mix(color,vec3(.48,.47,.38),pebble*.12);
-		color*=1.0-speck*.028;
+		color*=mix(vec3(.86,.93,.95),vec3(1.09,1.02,.91),patch);
+		float pebble=step(.92,hash(vec3(grit,8.0)));
+		float speck=step(.87,hash(vec3(grit*2.0,13.0)));
+		float warm_stone=step(.95,hash(vec3(grit,29.0)));
+		color=mix(color,vec3(.48,.47,.38),pebble*.13);
+		color=mix(color,vec3(.83,.74,.58),warm_stone*.14);
+		color*=1.0-speck*.030;
+		if(soften_edge) color*=mix(.92,1.02,smoothstep(.15,.85,COLOR.a));
 	}
 	if(kind==3) {
 		// A sparse, stepped mineral grain follows the face instead of the mesh triangles.

@@ -447,9 +447,8 @@ func _physics_process(delta: float) -> void:
 	if modal_open or ViewportLayout.host_paused or busy or land_path.full():
 		direction = Vector2.ZERO
 		avatar.velocity=Vector2.ZERO
-	avatar.velocity = avatar.velocity.move_toward(direction*WALK_SPEED*float(traversal_state.get("paceScale",1.0)),delta*1250)
-	if direction == Vector2.ZERO:
-		avatar.velocity = avatar.velocity.move_toward(Vector2.ZERO,delta*1700)
+	avatar.velocity = preload("res://scripts/Player.gd").smooth_land_velocity(avatar.velocity,direction,WALK_SPEED*float(traversal_state.get("paceScale",1.0)),delta)
+	preload("res://scripts/Player.gd").update_camera_follow(camera,avatar.velocity,WALK_SPEED,false,modal_open or ViewportLayout.host_paused or busy,delta)
 	var previous_position := avatar.position
 	if land_path.full(): avatar.velocity = Vector2.ZERO
 	if land_velocity_transform.is_valid(): avatar.velocity=land_velocity_transform.call(avatar.position,avatar.velocity,delta)

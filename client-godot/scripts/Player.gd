@@ -37,6 +37,29 @@ func consume_gait_samples() -> Array[Dictionary]:
 	var samples := _gait_samples
 	_gait_samples = []
 	return samples
+static func smooth_land_velocity(current: Vector2, input: Vector2, max_speed: float, delta: float) -> Vector2:
+	var bounded := input.limit_length()
+	if bounded.is_zero_approx():
+		var stopped := current.lerp(Vector2.ZERO, 1.0 - exp(-delta * 19.0))
+		return Vector2.ZERO if stopped.length() < 3.5 else stopped
+	var target := bounded * max_speed
+	var reversing := current.length_squared() > 16.0 and current.dot(target) < 0.0
+	var rate := 22.0 if reversing else 16.0
+	return current.lerp(target, 1.0 - exp(-delta * rate))
+
+static func update_camera_follow(cam: Camera2D, vel: Vector2, ref_speed: float, submerged: bool, blocked: bool, delta: float) -> void:
+	if not is_instance_valid(cam):
+		return
+	cam.position_smoothing_speed = 7.2 if submerged else 6.0
+	var reduced := EnvironmentState.reduced_motion
+	var target := Vector2.ZERO
+	if not blocked and not reduced and ref_speed > 1.0 and vel.length() > 12.0:
+		var ratio := (vel / ref_speed).limit_length(1.15)
+		target = ratio * (Vector2(18.0, 11.0) if submerged else Vector2(12.0, 8.0))
+	cam.offset = cam.offset.lerp(target, 1.0 - exp(-maxf(delta, 0.001) * 4.2))
+	if cam.offset.length_squared() < 0.04 and target.is_zero_approx():
+		cam.offset = Vector2.ZERO
+
 func _ready() -> void:
 	var collision := CollisionShape2D.new()
 	var shape := CapsuleShape2D.new()
@@ -69,7 +92,8 @@ func _physics_process(delta: float) -> void:
 	if in_water and not frozen and effect_clock>interval:
 		effect_clock = 0
 		if bubbles.size()<24:
-			bubbles.append({"at":position+Vector2(direction*33,-9),"age":0.0,"radius":2.0+fmod(walk_time*3,2)})
+			var behind := Vector2(-direction*28.0,randf_range(-4.0,4.0)) if velocity.length()>110.0 else Vector2(direction*33,-9)
+			bubbles.append({"at":position+behind,"age":0.0,"radius":(1.6 if velocity.length()>110.0 else 2.0)+fmod(walk_time*3,2)})
 	elif not in_water and wet_remaining>0 and effect_clock>.23:
 		effect_clock = 0
 		if wet_marks.size()<24:
@@ -80,11 +104,11 @@ func _physics_process(delta: float) -> void:
 		var input := touch if touch.length_squared()>0 else Input.get_vector("left","right","up","down")
 		input = input.limit_length()
 		if in_water:
-			var swim_rate := 6.5 if input.length_squared()>0.01 else 4.2
+			var swim_rate := 8.8 if (input.length_squared()>0.01 and velocity.dot(input)<0.0) else (7.2 if input.length_squared()>0.01 else 4.2)
 			velocity = velocity.lerp(input*speed,1.0-exp(-delta*swim_rate))
 		else:
 			if input_transform.is_valid(): input = input_transform.call(input,position)
-			velocity = velocity.move_toward(input*LAND_WALK_SPEED*float(traversal_state.get("paceScale",1.0)),delta*850)
+			velocity = smooth_land_velocity(velocity,input,LAND_WALK_SPEED*float(traversal_state.get("paceScale",1.0)),delta)
 		if absf(velocity.x)>3:
 			direction = 1 if velocity.x>0 else -1
 	var previous := position
