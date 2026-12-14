@@ -23,3 +23,14 @@
 - `npm run typecheck`: passed.
 - `npm run check:world` (Godot 4.7.2 headless): **110/110** scripts + procedural creatures + 10-species/722-frame swim atlas passed with zero `SCRIPT ERROR` / `ERROR:`.
 - After final `BODY_FONT` discovery card refinement: `phase-one-hero-staging.gd` (`CINEMATIC_CAPTURE=1` on `saras_visit:2`, 128 checks + 128 native Metal captures), `phase-one-shot-motion.gd`, `phase-one-cutscenes.gd`, and `npm run build` passed with zero errors; `saras_visit-02-saras-t2-667x375.png` visually inspected.
+
+## CI, staging release & storage cleanup
+
+- GitHub Actions run `49201160081` for exact source `2ac80f1dfe2fd043c7fc0f8925158ebdfc1ab829` passed both `verify-build-delivery` and `build-full-source-image`.
+- `python3 scripts/ci_oci_delivery.py verify-bundle` verified image `sha256:0d4e6238abe596f71b7738ff4cb13c5184be30c7ea682db0ff9bc8d44bcddf98` (`linux/amd64`), `image.tar.gz` (197,162,703 bytes, SHA-256 `25e85a4d16a0aa25dd993fb84150252b13111a47f48bb52c8987a3c661e1effb`), and CI PCK (81,885,352 bytes, SHA-256 `e4c058e9a23b13ab21dc637dfc5d8b86e566557e855443ea0fe72e0c2cd20080`).
+- On `dev-jalasmara`: MongoDB backup `/var/backups/jalasmara/jalasmara-20261214T031421Z.archive.gz` (SHA-256 `252ba8eeb9083aad22346d95c0bacbfcec73c6cef42074fe697c778f5f2a0de7`) passed checksum and 5-document isolated restore (0 failures). Prior image tagged `jalasmara:rollback-20261214-9a9d986`.
+- Recreated only `app` (`bfde76df4ce8d9375946d07f176d3cd9ca20c46cbbdbb1ffe62ce369e84cb673`, `healthy`), leaving `.env` (`62755533...`), MongoDB, Redis, and `10.1.0.8:3000` untouched. Migrated the live published staging catalog (`22baaf70-8bcb-45ac-9c9a-446c083cad0e`, `"Bandar Hujung · petualangan Fase 1"`) from `"Matematika"` to `"Sejarah"` using the compiled `seedCatalog()`.
+- Internal and public `https://staging-jalasmara.ardianryan.com/api/health` returned `{"status":"ok"}`. `prewarm-public-pck.mjs` verified 79/79 1-MiB parts (`81,885,352` bytes, 0 retries, 8,994 ms).
+- Storage cleanup:
+  - VPS `dev-jalasmara`: removed `/opt/jalasmara/releases/ci-49201160081` and superseded `7bf3f30` rollback image; free space on `/` rose from 43,540,164,608 to 44,268,154,880 bytes (+727,990,272 bytes).
+  - Local PC: purged `.runtime/oci-release-*`, `.runtime/verified-delivery-*`, `.runtime/world-check`, `apps/web/public/game/*` (kept `.gitkeep`), `apps/web/dist`, `apps/api/dist`, `client-godot/.godot/shader_cache`, `artifacts/godot/phase-one-character-closeup`, and `/tmp/jalasmara-*`. `.runtime` shrank 3.7G → 3.4G, `artifacts` 926M → 787M, and `/` available rose 17Gi → 18Gi.
