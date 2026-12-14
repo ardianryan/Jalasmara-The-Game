@@ -32,3 +32,13 @@
   - `phase-one-shot-motion.gd -- --capture`: **18 shots × 2 viewports + reduced_motion** passed (`artifacts/godot/phase-one-shot-motion/`).
 - No Marketplace skill/plugin for Godot/shader/pixel-animation exists (`search_marketplace` returned only Unity, Robotics, Meshy, CAD); no external dependency or third-party asset was added.
 - Staging target note: `staginglocaldocker` (`10.1.0.9`, `ct-apps`) hosts unrelated applications and no Jalasmara containers; staging deployment targets `dev-jalasmara` (`10.1.0.8`, `/opt/jalasmara`, `https://staging-jalasmara.ardianryan.com`) via the exact-SHA GitHub Actions `full-source-image` runbook.
+
+## CI, staging release & storage cleanup
+
+- GitHub Actions run `49196741055` for exact source `9a9d98633b00b3e3024506c2085339acc84be7ea` passed both `verify-build-delivery` and `build-full-source-image`.
+- `python3 scripts/ci_oci_delivery.py verify-bundle` verified image `sha256:d48de7241b0b7729cc06d838e6f25f30c889aafc3fb497d4e106c96fc596f1d6` (`linux/amd64`), compressed archive `image.tar.gz` (197,141,667 bytes, SHA-256 `e6bf1d7858e0915d608c68687fb4b68f2c328262d858e18f6f7116dcbb92ea5e`), and CI PCK (81,872,648 bytes, SHA-256 `66d290725d122229f741138994c3bea6323d79cdcd4988740b861809f95e6650`).
+- On `dev-jalasmara`: MongoDB backup `/var/backups/jalasmara/jalasmara-20261214T023006Z.archive.gz` (SHA-256 `04100c09052800907295dc65b226df351a4808632910c3fabaa381a698b90a94`) passed checksum and 5-document isolated restore (0 failures). Prior image `sha256:222992b181ce58a1dbf5f540629b90d51f22a00b93e2d1d74d9b75675f16f062` tagged as `jalasmara:rollback-20261214-7bf3f30`.
+- Only `app` was recreated (`efdab39326faac605ffd4d768bb9b85a2bb642d0c3e60b4f29c83dc0ae2c4532`, `healthy`), preserving `.env` (`62755533...`), MongoDB, Redis, and `10.1.0.8:3000`. Internal and public `https://staging-jalasmara.ardianryan.com/api/health` returned `{"status":"ok"}`. `prewarm-public-pck.mjs` verified 79/79 1-MiB parts (`81,872,648` bytes, 0 retries, 9,221 ms).
+- Storage cleanup:
+  - VPS `dev-jalasmara`: removed `/opt/jalasmara/releases/ci-49196741055` and superseded `7e1e43d` rollback image; free space on `/` increased from 43,543,764,992 to 44,058,959,872 bytes (+515,194,880 bytes).
+  - Local PC: removed `.runtime/oci-release-*`, `.runtime/verified-delivery-*`, `.runtime/ci-reports-*`, `.runtime/village-release`, `.runtime/village7-release`, `.runtime/test-services-20261118`, `.runtime/world-check`, `apps/web/public/game/*` (kept `.gitkeep`), `apps/web/dist`, `apps/api/dist`, `artifacts/godot/{cutscene-acting-followup,phase-one-shot-motion}`, and `/tmp/jalasmara-*`. `.runtime` shrank from 5.1G to 3.4G; `/` available rose from 16Gi to 18Gi.
