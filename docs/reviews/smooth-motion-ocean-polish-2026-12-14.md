@@ -23,6 +23,7 @@
 
 ## Verification
 
+- `npm audit --omit=dev` & `npm audit`: 0 vulnerabilities after updating `mongodb` (`^7.10.0` in `apps/api/package.json`) and refreshing `package-lock.json` (`cross-spawn`, `glob`, `minimatch`) to resolve 4 newly published advisories that blocked GitHub Actions run `49196246574`. `scripts/ci-audit-policy.test.mjs` and `scripts/ci-audit-policy.mjs` passed.
 - `npm run typecheck`: passed (`tsc --noEmit` on API & Web).
 - `npm run check:world` (Godot 4.7.2 headless, `GODOT_BIN=.runtime/godot/Godot.app/Contents/MacOS/Godot`): **110/110** Godot world/unit/animation/water/cutscene scripts passed, plus `tools/procedural-creatures/verify.mjs` and `tools/player-swim/test_swim_atlas.py` (10 species / 722 frames). Zero `SCRIPT ERROR` or `ERROR:` in `/tmp/jalasmara-check-world-20261214.log`.
 - `npm run build`: passed (Godot Web export, Vite build, API TypeScript build) with zero Godot errors (`/tmp/jalasmara-build-20261214.log`).
